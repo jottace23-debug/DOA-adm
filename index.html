@@ -869,6 +869,23 @@
         saveAdmins();
       }
 
+      // ACTUALIZAR CLAVES INDIVIDUALES
+admins = admins.map(admin => {
+
+  if (admin.id === 'admin-1') {
+    return { ...admin, pin: 'CLAVE_MAESTRO' };
+  }
+
+  if (admin.id === 'admin-2') {
+    return { ...admin, pin: 'CLAVE_ADMINISTRADOR' };
+  }
+
+  return admin;
+
+});
+
+saveAdmins();
+
       selectedLoginAdminId = admins[0].id;
 
       try {
