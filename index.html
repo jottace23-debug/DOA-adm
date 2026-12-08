@@ -1024,12 +1024,18 @@
     }
 
     function fillDefaultPin() {
-      const pinInput = document.getElementById('pin-input');
-      if (!pinInput) return;
-      document.getElementById('login-error').classList.add('hidden');
-      pinInput.value = '2026';
-      pinInput.focus();
-    }
+  const pinInput = document.getElementById('pin-input');
+  if (!pinInput) return;
+  const errorEl = document.getElementById('login-error');
+  if (errorEl) errorEl.classList.add('hidden');
+
+  const currentAdmin = Array.isArray(admins)
+    ? admins.find((a) => a.id === selectedLoginAdminId)
+    : null;
+
+  pinInput.value = currentAdmin && currentAdmin.pin ? String(currentAdmin.pin) : '';
+  pinInput.focus();
+}
 
     function togglePinVisibility() {
       const pinInput = document.getElementById('pin-input');
