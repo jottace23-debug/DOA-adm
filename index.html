@@ -1026,11 +1026,19 @@
     function fillDefaultPin() {
   const pinInput = document.getElementById('pin-input');
   if (!pinInput) return;
+
   const errorEl = document.getElementById('login-error');
   if (errorEl) errorEl.classList.add('hidden');
 
+  const activeId =
+    typeof selectedLoginAdminId !== 'undefined'
+      ? selectedLoginAdminId
+      : typeof selectedAdminId !== 'undefined'
+      ? selectedAdminId
+      : null;
+
   const currentAdmin = Array.isArray(admins)
-    ? admins.find((a) => a.id === selectedLoginAdminId)
+    ? admins.find((admin) => admin.id === activeId)
     : null;
 
   pinInput.value = currentAdmin && currentAdmin.pin ? String(currentAdmin.pin) : '';
