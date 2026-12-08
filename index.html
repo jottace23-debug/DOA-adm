@@ -98,7 +98,7 @@
   ====================================================================== -->
   <div id="lock-screen" class="fixed inset-0 z-50 bg-gradient-to-b from-[#0A0A0A] via-[#141210] to-[#0A0A0A] overflow-y-auto flex items-center justify-center p-4">
     <div class="relative w-full max-w-md bg-[#141210] rounded-3xl shadow-2xl border border-dorado-400/35 overflow-hidden animate-fade-in my-auto">
-      <!-- Cabecera con Isotipo Oficial Duorigo Artisan -->
+      <!-- Cabecera con Isotipo Oficial Du Origo Artisan -->
       <div class="bg-[#0A0A0A] px-6 py-6 text-center border-b border-dorado-400/25">
         <div class="flex flex-col items-center">
           <div id="lock-logo-box" class="w-24 h-24 rounded-2xl bg-[#0A0A0A] border border-dorado-400/50 flex items-center justify-center mb-2.5 shadow-xl overflow-hidden p-1.5">
@@ -204,7 +204,7 @@
           </button>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="font-serif font-bold text-base sm:text-lg leading-tight truncate text-crema-50">Duorigo Artisan</h1>
+              <h1 class="font-serif font-bold text-base sm:text-lg leading-tight truncate text-crema-50">Du Origo Artisan</h1>
               <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-dorado-400/15 text-dorado-400 border border-dorado-400/35">
                 <i data-lucide="shield-check" class="w-2.5 h-2.5"></i> ADMIN
               </span>
@@ -461,7 +461,7 @@
     </main>
 
     <footer class="bg-[#0A0A0A] border-t border-dorado-400/20 py-4 px-4 text-center text-xs text-dorado-300/75">
-      Duorigo Artisan • Panel Privado de Administración • 4 Panes por Masa • Anticipación 2-3 Días
+      Du Origo Artisan • Panel Privado de Administración • 4 Panes por Masa • Anticipación 2-3 Días
     </footer>
   </div>
 
@@ -602,7 +602,7 @@
       <div class="bg-[#0A0A0A] px-6 py-4 flex items-center justify-between border-b border-dorado-400/25">
         <div class="flex items-center gap-2">
           <i data-lucide="image" class="w-5 h-5 text-dorado-400"></i>
-          <h3 class="font-serif font-bold text-lg text-crema-50">Logo de Duorigo Artisan</h3>
+          <h3 class="font-serif font-bold text-lg text-crema-50">Logo de Du Origo Artisan</h3>
         </div>
         <button type="button" onclick="closeLogoModal()" class="p-1.5 rounded-lg hover:bg-obsidian-800 text-dorado-300 cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -623,7 +623,7 @@
         </label>
 
         <button type="button" onclick="resetDefaultLogo()" class="w-full py-2.5 px-4 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/25 text-dorado-300 font-semibold transition cursor-pointer">
-          Restablecer Isotipo Oficial Duorigo Artisan
+          Restablecer Isotipo Oficial Du origo Artisan
         </button>
       </div>
     </div>
@@ -685,7 +685,7 @@
       { id: 'c6', day: 'Día 3', label: 'Barnizar, hornear hasta dorar, enfriar en rejilla, empacar y entregar' }
     ];
 
-    // Isotipo oficial Duorigo Artisan (#B69F79 sobre #0A0A0A)
+    // Isotipo oficial Du Origo Artisan (#B69F79 sobre #0A0A0A)
     const DEFAULT_LOGO_SVG = `
       <svg viewBox="0 0 240 200" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Oficial Duorigo Artisan">
         <rect width="240" height="200" rx="18" fill="#0A0A0A"/>
@@ -1517,7 +1517,7 @@ saveAdmins();
 
         const cleanPhone = (order.clientPhone || '').replace(/\D/g, '');
         const waPhone = cleanPhone.startsWith('0') ? '58' + cleanPhone.slice(1) : cleanPhone;
-        const waMsg = encodeURIComponent(`Hola ${order.clientName}, te escribimos de Duorigo Artisan sobre tu pedido de ${order.qty} Pan(es) de Jamón para el ${dates.day3} a las ${order.deliveryTime}.`);
+        const waMsg = encodeURIComponent(`Hola ${order.clientName}, te escribimos de Du Origo Artisan sobre tu pedido de ${order.qty} Pan(es) de Jamón para el ${dates.day3} a las ${order.deliveryTime}.`);
         const isConfirmingDelete = pendingDeleteOrderId === order.id;
 
         return `
@@ -1804,7 +1804,7 @@ saveAdmins();
 
     function exportDataJSON() {
       const payload = {
-        brand: 'Duorigo Artisan',
+        brand: 'Du Origo Artisan',
         exportedAt: new Date().toISOString(),
         admins,
         orders
