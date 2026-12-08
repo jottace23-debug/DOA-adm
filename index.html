@@ -869,22 +869,45 @@
         saveAdmins();
       }
 
-      // ACTUALIZAR CLAVES INDIVIDUALES
+      
+// ACTUALIZAR USUARIOS, ROLES, CLAVES Y ORDEN
+
 admins = admins.map(admin => {
 
   if (admin.id === 'admin-1') {
-    return { ...admin, pin: '1403' };
+    return {
+      ...admin,
+      name: 'Maestro Panadero',
+      role: 'Producción',
+      pin: '1403'
+    };
   }
 
   if (admin.id === 'admin-2') {
-    return { ...admin, pin: '1609' };
+    return {
+      ...admin,
+      name: 'Administrador',
+      role: 'Coordinación y logística',
+      pin: '1609'
+    };
   }
 
   return admin;
 
 });
 
+// Administrador primero y Maestro Panadero segundo
+admins.sort((a, b) => {
+  const orden = {
+    'admin-2': 0,
+    'admin-1': 1
+  };
+
+  return (orden[a.id] ?? 2) - (orden[b.id] ?? 2);
+});
+
 saveAdmins();
+
 
       selectedLoginAdminId = admins[0].id;
 
