@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duorigo Artisan — Panel Privado de Producción | Pan de Jamón</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0A0A0A',
+              900: '#141210',
+              850: '#1C1916',
+              800: '#24201C',
+              700: '#352F29',
+            },
+            dorado: {
+              300: '#D6C3A3',
+              400: '#B69F79',
+              500: '#9E855C',
+              600: '#7D6642',
+            },
+            crema: {
+              50: '#FDFBF7',
+              100: '#F7F2E7',
+              200: '#EAE0CC',
+              300: '#D8C7A8',
+            },
+            horno: {
+              500: '#B85D32',
+              600: '#9A4822',
+              700: '#7C3718',
+              800: '#5C2711',
+              900: '#2B160C',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0A0A0A;
+      color: #F7F2E7;
+    }
+    .artisan-card {
+      background: #141210;
+      border: 1px solid rgba(182, 159, 121, 0.24);
+    }
+    .artisan-panel {
+      background: #1C1916;
+      border: 1px solid rgba(182, 159, 121, 0.28);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #141210;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #5C4E3A;
+      border-radius: 9999px;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    button, input, select, textarea {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased bg-[#0A0A0A] text-crema-100 selection:bg-dorado-400 selection:text-[#0A0A0A]">
+
+  <!-- NOTIFICACIONES TOAST -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[95] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =====================================================================
+       PANTALLA DE ACCESO EXCLUSIVO PARA ADMINISTRADORES
+  ====================================================================== -->
+  <div id="lock-screen" class="fixed inset-0 z-50 bg-gradient-to-b from-[#0A0A0A] via-[#141210] to-[#0A0A0A] overflow-y-auto flex items-center justify-center p-4">
+    <div class="relative w-full max-w-md bg-[#141210] rounded-3xl shadow-2xl border border-dorado-400/35 overflow-hidden animate-fade-in my-auto">
+      <!-- Cabecera con Isotipo Oficial Duorigo Artisan -->
+      <div class="bg-[#0A0A0A] px-6 py-6 text-center border-b border-dorado-400/25">
+        <div class="flex flex-col items-center">
+          <div id="lock-logo-box" class="w-24 h-24 rounded-2xl bg-[#0A0A0A] border border-dorado-400/50 flex items-center justify-center mb-2.5 shadow-xl overflow-hidden p-1.5">
+            <!-- Inyectado dinámicamente con DEFAULT_LOGO_SVG o logo personalizado -->
+          </div>
+          <span class="text-[11px] uppercase tracking-[0.22em] text-dorado-400 font-semibold">Acceso Exclusivo Administradores</span>
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-crema-50 mt-0.5">Duorigo Artisan</h1>
+          <p class="text-dorado-300/80 text-xs mt-1">Panel Privado • Pan de Jamón Artesanal</p>
+        </div>
+      </div>
+
+      <!-- Formulario de Selección y Desbloqueo -->
+      <form id="login-form" class="p-5 sm:p-6 space-y-4">
+        <!-- 1. Selección de Administrador (botones directos sin overlays) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-dorado-400">
+              1. Seleccionar Administrador
+            </span>
+            <span id="selected-admin-badge" class="text-[11px] text-dorado-300 font-medium">
+              Activo: Maestro Panadero
+            </span>
+          </div>
+          <div id="admin-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- Botones <button type="button"> generados dinámicamente -->
+          </div>
+          <input type="hidden" id="selected-admin-id" value="admin-1" />
+        </div>
+
+        <!-- 2. PIN de Seguridad -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="pin-input" class="block text-xs font-semibold uppercase tracking-wider text-dorado-400">
+              2. PIN de Seguridad
+            </label>
+            <button type="button" id="btn-use-default-pin" onclick="fillDefaultPin()" class="text-[11px] bg-obsidian-800 hover:bg-obsidian-700 text-dorado-300 border border-dorado-400/30 px-2.5 py-1 rounded-full font-semibold transition cursor-pointer">
+              Usar PIN 2026
+            </button>
+          </div>
+
+          <div class="relative flex items-center gap-2">
+            <input
+              type="password"
+              id="pin-input"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="8"
+              placeholder="••••"
+              class="w-full rounded-xl border-2 border-dorado-400/35 bg-[#0A0A0A] px-4 py-3 text-center text-2xl tracking-[0.45em] font-bold text-crema-50 placeholder-dorado-400/30 focus:outline-none focus:border-dorado-400"
+            />
+            <button type="button" id="btn-toggle-pin" onclick="togglePinVisibility()" title="Mostrar u ocultar PIN" class="p-3 rounded-xl border border-dorado-400/30 bg-obsidian-800 hover:bg-obsidian-700 text-dorado-400 shrink-0 transition cursor-pointer">
+              <i id="pin-eye-icon" data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <!-- Teclado numérico táctil -->
+          <div class="grid grid-cols-3 gap-1.5 mt-2.5 select-none">
+            <button type="button" onclick="appendPinDigit('1')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">1</button>
+            <button type="button" onclick="appendPinDigit('2')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">2</button>
+            <button type="button" onclick="appendPinDigit('3')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">3</button>
+            <button type="button" onclick="appendPinDigit('4')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">4</button>
+            <button type="button" onclick="appendPinDigit('5')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">5</button>
+            <button type="button" onclick="appendPinDigit('6')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">6</button>
+            <button type="button" onclick="appendPinDigit('7')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">7</button>
+            <button type="button" onclick="appendPinDigit('8')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">8</button>
+            <button type="button" onclick="appendPinDigit('9')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">9</button>
+            <button type="button" onclick="clearPinInput()" class="py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs font-bold uppercase tracking-wider text-dorado-300 border border-dorado-400/20 transition cursor-pointer">Limpiar</button>
+            <button type="button" onclick="appendPinDigit('0')" class="py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 active:bg-dorado-500 active:text-[#0A0A0A] border border-dorado-400/20 text-base font-bold text-crema-50 transition cursor-pointer">0</button>
+            <button type="button" onclick="backspacePinDigit()" aria-label="Borrar dígito" class="py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-dorado-300 border border-dorado-400/20 flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="delete" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <p id="login-error" class="hidden text-xs text-red-300 font-semibold mt-2 flex items-center gap-1.5 bg-red-950/80 border border-red-700/60 rounded-xl px-3 py-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-400"></i>
+            <span>PIN incorrecto para el administrador seleccionado (por defecto: 2026).</span>
+          </p>
+        </div>
+
+        <button type="submit" id="unlock-submit-btn" class="w-full py-3.5 px-4 rounded-xl bg-dorado-400 hover:bg-dorado-300 active:scale-[0.99] text-[#0A0A0A] font-bold text-sm shadow-lg shadow-dorado-400/15 transition flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="unlock" class="w-4 h-4"></i>
+          <span>Entrar al Panel de Control</span>
+        </button>
+
+        <div class="pt-2 border-t border-dorado-400/15 flex items-center justify-between text-[11px] text-dorado-300/75">
+          <span class="flex items-center gap-1"><i data-lucide="shield" class="w-3 h-3 text-dorado-400"></i> Solo administradores</span>
+          <span>Base: 4 panes / masa • 3 días</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PANEL PRINCIPAL DE ADMINISTRACIÓN
+  ====================================================================== -->
+  <div id="admin-app" class="hidden flex-1 flex flex-col">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="sticky top-0 z-30 bg-[#0A0A0A]/95 backdrop-blur-md text-crema-50 shadow-lg border-b border-dorado-400/25">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <!-- Logo + Identidad -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="openLogoModal()" title="Cambiar o restablecer logo oficial" id="header-logo-box" class="w-12 h-11 rounded-xl bg-[#0A0A0A] border border-dorado-400/50 flex items-center justify-center shadow overflow-hidden hover:ring-2 hover:ring-dorado-400 transition cursor-pointer shrink-0 p-0.5">
+            <!-- Inyectado dinámicamente -->
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="font-serif font-bold text-base sm:text-lg leading-tight truncate text-crema-50">Duorigo Artisan</h1>
+              <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-dorado-400/15 text-dorado-400 border border-dorado-400/35">
+                <i data-lucide="shield-check" class="w-2.5 h-2.5"></i> ADMIN
+              </span>
+            </div>
+            <p class="text-[11px] text-dorado-300/80 leading-tight truncate">
+              Administrador activo: <strong id="active-admin-name" class="text-dorado-400">Maestro Panadero</strong>
+            </p>
+          </div>
+        </div>
+
+        <!-- Botones de Gestión -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openLogoModal()" title="Logo de Marca" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/25 text-crema-100 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="image" class="w-4 h-4 text-dorado-400"></i>
+            <span class="hidden lg:inline">Logo</span>
+          </button>
+
+          <button type="button" onclick="openAdminsModal()" title="Gestionar Administradores y PIN" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/25 text-crema-100 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="users" class="w-4 h-4 text-dorado-400"></i>
+            <span class="hidden md:inline">Administradores</span>
+          </button>
+
+          <button type="button" onclick="openBackupModal()" title="Respaldo JSON" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/25 text-crema-100 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="database" class="w-4 h-4 text-dorado-400"></i>
+            <span class="hidden md:inline">Respaldo</span>
+          </button>
+
+          <button type="button" onclick="lockPanel()" class="px-3 py-2 rounded-xl bg-red-950/90 hover:bg-red-900 border border-red-700/60 text-red-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span>Bloquear</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- KPIs DE PRODUCCIÓN (4 PANES POR MASA) -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="artisan-card rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between text-dorado-300 mb-1">
+            <span class="text-xs font-semibold uppercase tracking-wider">Panes en Agenda</span>
+            <div class="w-8 h-8 rounded-lg bg-dorado-400/15 text-dorado-400 flex items-center justify-center">
+              <i data-lucide="croissant" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-total-panes" class="text-2xl sm:text-3xl font-bold text-crema-50">0</span>
+            <span class="text-xs text-dorado-300/75">panes activos</span>
+          </div>
+          <p id="kpi-entregados-sub" class="text-[11px] text-emerald-400 font-medium mt-1">0 entregados</p>
+        </div>
+
+        <div class="artisan-card rounded-2xl p-4 shadow-md border-l-4 border-l-dorado-400">
+          <div class="flex items-center justify-between text-dorado-300 mb-1">
+            <span class="text-xs font-semibold uppercase tracking-wider">Masas Requeridas</span>
+            <div class="w-8 h-8 rounded-lg bg-dorado-400/15 text-dorado-400 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-masas-count" class="text-2xl sm:text-3xl font-bold text-dorado-400">0</span>
+            <span class="text-xs text-dorado-300/75">tandas (4 c/u)</span>
+          </div>
+          <p id="kpi-cupos-tanda" class="text-[11px] text-dorado-300 font-medium mt-1">Tanda completa</p>
+        </div>
+
+        <div class="artisan-card rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between text-dorado-300 mb-1">
+            <span class="text-xs font-semibold uppercase tracking-wider">En Producción</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="flame" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-en-produccion" class="text-2xl sm:text-3xl font-bold text-crema-50">0</span>
+            <span class="text-xs text-dorado-300/75">en proceso</span>
+          </div>
+          <p class="text-[11px] text-dorado-300/70 mt-1">Ciclo operativo de 3 días</p>
+        </div>
+
+        <div class="artisan-card rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between text-dorado-300 mb-1">
+            <span class="text-xs font-semibold uppercase tracking-wider">Pagos Pendientes</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-pagos-pendientes" class="text-2xl sm:text-3xl font-bold text-crema-50">0</span>
+            <span class="text-xs text-dorado-300/75">sin saldo 100%</span>
+          </div>
+          <p class="text-[11px] text-dorado-300/70 mt-1">Adelanto o cobro final</p>
+        </div>
+      </section>
+
+      <!-- FILTROS Y ACCIONES PRINCIPALES -->
+      <section class="flex flex-col md:flex-row md:items-center justify-between gap-3 artisan-panel p-3.5 rounded-2xl">
+        <div class="flex flex-wrap items-center gap-1.5" id="filter-buttons">
+          <button type="button" data-filter="todos" class="filter-btn active px-3.5 py-2 rounded-xl text-xs font-bold bg-dorado-400 text-[#0A0A0A] transition cursor-pointer">
+            Todos
+          </button>
+          <button type="button" data-filter="pendiente" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 hover:bg-obsidian-700 border border-dorado-400/20 transition cursor-pointer">
+            Día 1 • Por Iniciar
+          </button>
+          <button type="button" data-filter="produccion" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 hover:bg-obsidian-700 border border-dorado-400/20 transition cursor-pointer">
+            Día 2-3 • En Proceso
+          </button>
+          <button type="button" data-filter="entregado" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 hover:bg-obsidian-700 border border-dorado-400/20 transition cursor-pointer">
+            Entregados
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleInsumosDrawer()" class="px-3.5 py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/35 text-dorado-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="calculator" class="w-4 h-4 text-dorado-400"></i>
+            <span>Receta e Insumos</span>
+          </button>
+          <button type="button" onclick="openOrderModal()" class="px-4 py-2.5 rounded-xl bg-dorado-400 hover:bg-dorado-300 text-[#0A0A0A] text-xs font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Nuevo Pedido</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- CALCULADORA DE RECETA EXACTA Y DESGLOSE PROPORCIONAL (1, 2, 3, 4+ PANES) -->
+      <section id="insumos-panel" class="hidden artisan-card rounded-2xl p-5 border-2 border-dorado-400/50 animate-fade-in space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-dorado-400/20">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-crema-50 flex items-center gap-2">
+              <i data-lucide="scale" class="w-5 h-5 text-dorado-400"></i>
+              Receta Exacta y Desglose Proporcional de Masa
+            </h2>
+            <p id="insumos-subtitle" class="text-xs text-dorado-300/85 mt-0.5">
+              Base: 1 masa = 4 panes (1 kg + 1 taza harina, 100 g margarina, 8 cdas azúcar, 2 cdtas sal, 3 cdas levadura, 1 taza agua, 1 taza leche, 3 huevos).
+            </p>
+          </div>
+          <button type="button" onclick="toggleInsumosDrawer()" class="self-end lg:self-auto p-1.5 rounded-lg hover:bg-obsidian-800 text-dorado-300 cursor-pointer" title="Cerrar calculadora">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Botones rápidos: 1 pan, 2 panes, 3 panes, 4 panes [1 masa], Pedidos activos + cantidad libre -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="preset-1" onclick="selectRecipePanes(1)" class="recipe-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 border border-dorado-400/25 hover:bg-obsidian-700 transition cursor-pointer">
+            1 pan
+          </button>
+          <button type="button" id="preset-2" onclick="selectRecipePanes(2)" class="recipe-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 border border-dorado-400/25 hover:bg-obsidian-700 transition cursor-pointer">
+            2 panes
+          </button>
+          <button type="button" id="preset-3" onclick="selectRecipePanes(3)" class="recipe-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 border border-dorado-400/25 hover:bg-obsidian-700 transition cursor-pointer">
+            3 panes
+          </button>
+          <button type="button" id="preset-4" onclick="selectRecipePanes(4)" class="recipe-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 border border-dorado-400/25 hover:bg-obsidian-700 transition cursor-pointer">
+            4 panes [1 masa]
+          </button>
+          <button type="button" id="preset-activos" onclick="selectRecipePanes('activos')" class="recipe-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-dorado-400 text-[#0A0A0A] transition cursor-pointer">
+            Pedidos activos
+          </button>
+          <div class="flex items-center gap-1.5 ml-auto bg-[#0A0A0A] px-2.5 py-1 rounded-xl border border-dorado-400/25">
+            <label for="custom-panes-calc" class="text-[11px] text-dorado-300 font-medium">Otra cant.:</label>
+            <input type="number" id="custom-panes-calc" min="1" max="200" placeholder="Ej. 6" oninput="handleCustomRecipePanes(this.value)" class="w-16 bg-obsidian-850 text-crema-50 text-xs font-bold px-2 py-1 rounded-lg border border-dorado-400/25 focus:outline-none focus:border-dorado-400" />
+          </div>
+        </div>
+
+        <!-- 8 Tarjetas de Ingredientes (incluye los 3 huevos base) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/20">
+            <span class="text-dorado-300/80 block font-medium">Harina de trigo (sin polvo hornear)</span>
+            <strong id="calc-harina-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">1 kg + 1 taza</strong>
+            <span id="calc-harina-gramos" class="text-[11px] font-semibold text-dorado-400 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">≈ 1,125 g</span>
+          </div>
+
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/20">
+            <span class="text-dorado-300/80 block font-medium">Margarina</span>
+            <strong id="calc-margarina-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">100 g</strong>
+            <span id="calc-margarina-gramos" class="text-[11px] font-semibold text-dorado-400 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">100 g exactos</span>
+          </div>
+
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/20">
+            <span class="text-dorado-300/80 block font-medium">Azúcar</span>
+            <strong id="calc-azucar-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">8 cucharadas</strong>
+            <span id="calc-azucar-gramos" class="text-[11px] font-semibold text-dorado-400 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">≈ 100 g</span>
+          </div>
+
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/20">
+            <span class="text-dorado-300/80 block font-medium">Sal</span>
+            <strong id="calc-sal-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">2 cucharaditas</strong>
+            <span id="calc-sal-gramos" class="text-[11px] font-semibold text-dorado-400 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">≈ 10 g</span>
+          </div>
+
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/20">
+            <span class="text-dorado-300/80 block font-medium">Levadura</span>
+            <strong id="calc-levadura-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">3 cucharadas</strong>
+            <span id="calc-levadura-gramos" class="text-[11px] font-semibold text-dorado-400 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">≈ 30 g</span>
+          </div>
+
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/20">
+            <span class="text-dorado-300/80 block font-medium">Agua</span>
+            <strong id="calc-agua-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">1 taza</strong>
+            <span id="calc-agua-gramos" class="text-[11px] font-semibold text-dorado-400 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">≈ 240 ml</span>
+          </div>
+
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/20">
+            <span class="text-dorado-300/80 block font-medium">Leche líquida</span>
+            <strong id="calc-leche-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">1 taza</strong>
+            <span id="calc-leche-gramos" class="text-[11px] font-semibold text-dorado-400 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">≈ 240 ml</span>
+          </div>
+
+          <div class="bg-[#0A0A0A] p-3.5 rounded-xl border border-dorado-400/35">
+            <span class="text-dorado-400 block font-semibold">Huevos (3 por tanda de 4)</span>
+            <strong id="calc-huevos-casera" class="text-sm font-bold text-crema-50 mt-0.5 block">3 huevos</strong>
+            <span id="calc-huevos-gramos" class="text-[11px] font-semibold text-dorado-300 bg-obsidian-850 px-2 py-0.5 rounded-md inline-block mt-1">≈ 150 g batidos</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-obsidian-850/90 px-4 py-2.5 rounded-xl border border-dorado-400/20 text-xs">
+          <span class="text-dorado-300">Peso total estimado de mezcla / masa:</span>
+          <strong id="calc-peso-total-masa" class="text-dorado-400 font-bold">≈ 1,995 g (≈ 499 g por pan)</strong>
+        </div>
+      </section>
+
+      <!-- AGENDA CRONOLÓGICA Y CHECKLISTS -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-xl font-bold text-crema-50 flex items-center gap-2">
+            <i data-lucide="calendar-clock" class="w-5 h-5 text-dorado-400"></i>
+            <span>Agenda de Producción y Entregas (3 Días)</span>
+          </h2>
+          <span id="orders-showing-count" class="text-xs font-semibold text-dorado-300 bg-obsidian-850 border border-dorado-400/25 px-3 py-1 rounded-full">
+            0 pedidos
+          </span>
+        </div>
+
+        <div id="orders-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Renderizado por JS -->
+        </div>
+
+        <div id="empty-state" class="hidden artisan-card rounded-3xl p-10 text-center space-y-3">
+          <div class="w-14 h-14 rounded-2xl bg-obsidian-850 border border-dorado-400/30 text-dorado-400 flex items-center justify-center mx-auto">
+            <i data-lucide="calendar-plus" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-serif text-lg font-bold text-crema-50">No hay pedidos en esta vista</h3>
+          <p class="text-xs text-dorado-300/80 max-w-md mx-auto">
+            Registra un nuevo encargo con 2 a 3 días de anticipación para calcular automáticamente sus fechas de insumos, mise en place, horneado y entrega.
+          </p>
+          <button type="button" onclick="openOrderModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-dorado-400 text-[#0A0A0A] text-xs font-bold hover:bg-dorado-300 transition cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i> Registrar Pedido
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="bg-[#0A0A0A] border-t border-dorado-400/20 py-4 px-4 text-center text-xs text-dorado-300/75">
+      Duorigo Artisan • Panel Privado de Administración • 4 Panes por Masa • Anticipación 2-3 Días
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: CREAR / EDITAR PEDIDO
+  ====================================================================== -->
+  <div id="order-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#141210] rounded-3xl max-w-lg w-full border border-dorado-400/35 shadow-2xl overflow-hidden animate-fade-in my-auto">
+      <div class="bg-[#0A0A0A] px-6 py-4 flex items-center justify-between border-b border-dorado-400/25">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-plus-2" class="w-5 h-5 text-dorado-400"></i>
+          <h3 id="modal-order-title" class="font-serif font-bold text-lg text-crema-50">Registrar Pedido de Pan de Jamón</h3>
+        </div>
+        <button type="button" onclick="closeOrderModal()" class="p-1.5 rounded-lg hover:bg-obsidian-800 text-dorado-300 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="order-form" class="p-6 space-y-4">
+        <input type="hidden" id="order-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-dorado-300 mb-1">Nombre del Cliente *</label>
+            <input type="text" id="client-name" required placeholder="Ej. Carlos Mendoza" class="w-full rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-dorado-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-dorado-300 mb-1">Teléfono WhatsApp *</label>
+            <input type="tel" id="client-phone" required value="0422" placeholder="0422-0000000" class="w-full rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-dorado-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-dorado-300 mb-1">Cantidad de Panes *</label>
+            <input type="number" id="panes-qty" min="1" max="200" value="4" required oninput="updateModalPreview()" class="w-full rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-dorado-400 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-dorado-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-dorado-300 mb-1">Fecha de Entrega *</label>
+            <input type="date" id="delivery-date" required onchange="updateModalPreview()" class="w-full rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-dorado-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-dorado-300 mb-1">Hora de Entrega *</label>
+            <input type="time" id="delivery-time" value="16:00" required class="w-full rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-dorado-400" />
+          </div>
+        </div>
+
+        <!-- Previsualización de Masas y Fechas -->
+        <div class="bg-[#0A0A0A] rounded-2xl p-3.5 border border-dorado-400/25 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-dorado-300">Cálculo (4 panes / masa):</span>
+            <span id="preview-masa-badge" class="px-2.5 py-0.5 rounded-full bg-dorado-400/15 text-dorado-400 border border-dorado-400/30 font-bold">1 masa exacta (4 panes)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+            <div class="bg-obsidian-850 p-2 rounded-xl border border-dorado-400/15">
+              <span class="text-dorado-300/75 block font-semibold">Día 1 (Insumos)</span>
+              <strong id="preview-day1" class="text-crema-50">--/--</strong>
+            </div>
+            <div class="bg-obsidian-850 p-2 rounded-xl border border-dorado-400/15">
+              <span class="text-dorado-300/75 block font-semibold">Día 2 (Mise en place)</span>
+              <strong id="preview-day2" class="text-crema-50">--/--</strong>
+            </div>
+            <div class="bg-obsidian-850 p-2 rounded-xl border border-dorado-400/15">
+              <span class="text-dorado-400 block font-semibold">Día 3 (Horneo/Entrega)</span>
+              <strong id="preview-day3" class="text-dorado-400">--/--</strong>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-dorado-300 mb-1">Estado del Pago</label>
+          <select id="payment-status" class="w-full rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-dorado-400">
+            <option value="pendiente">Pendiente por adelanto</option>
+            <option value="adelanto">Adelanto 50% confirmado</option>
+            <option value="pagado">Pagado 100%</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-dorado-300 mb-1">Notas de Producción o Entrega</label>
+          <textarea id="order-notes" rows="2" placeholder="Ej. Sin pasas en 1 pan, retiro en taller o delivery..." class="w-full rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3.5 py-2 text-sm focus:outline-none focus:border-dorado-400"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeOrderModal()" class="px-4 py-2.5 rounded-xl border border-dorado-400/25 text-dorado-300 text-xs font-semibold hover:bg-obsidian-800 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-dorado-400 hover:bg-dorado-300 text-[#0A0A0A] text-xs font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Guardar en Agenda</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: GESTIÓN DE ADMINISTRADORES Y CAMBIO DE PIN
+  ====================================================================== -->
+  <div id="admins-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#141210] rounded-3xl max-w-md w-full border border-dorado-400/35 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="bg-[#0A0A0A] px-6 py-4 flex items-center justify-between border-b border-dorado-400/25">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-dorado-400"></i>
+          <h3 class="font-serif font-bold text-lg text-crema-50">Control de Administradores</h3>
+        </div>
+        <button type="button" onclick="closeAdminsModal()" class="p-1.5 rounded-lg hover:bg-obsidian-800 text-dorado-300 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-dorado-400 mb-2">Administradores Autorizados</h4>
+          <ul id="admins-list-ui" class="space-y-2 max-h-44 overflow-y-auto custom-scrollbar">
+            <!-- Dinámico -->
+          </ul>
+        </div>
+
+        <form id="add-admin-form" class="pt-3 border-t border-dorado-400/20 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-dorado-400">Agregar Nuevo Administrador</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="new-admin-name" required placeholder="Nombre (Ej. María)" class="rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3 py-2 text-xs focus:outline-none focus:border-dorado-400" />
+            <input type="password" id="new-admin-pin" inputmode="numeric" maxlength="8" required placeholder="PIN (4-8 dígitos)" class="rounded-xl border border-dorado-400/30 bg-[#0A0A0A] text-crema-50 px-3 py-2 text-xs focus:outline-none focus:border-dorado-400" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-dorado-400 hover:bg-dorado-300 text-[#0A0A0A] text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Autorizar Administrador
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: GESTIÓN DE LOGO OFICIAL / PERSONALIZADO
+  ====================================================================== -->
+  <div id="logo-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#141210] rounded-3xl max-w-md w-full border border-dorado-400/35 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="bg-[#0A0A0A] px-6 py-4 flex items-center justify-between border-b border-dorado-400/25">
+        <div class="flex items-center gap-2">
+          <i data-lucide="image" class="w-5 h-5 text-dorado-400"></i>
+          <h3 class="font-serif font-bold text-lg text-crema-50">Logo de Duorigo Artisan</h3>
+        </div>
+        <button type="button" onclick="closeLogoModal()" class="p-1.5 rounded-lg hover:bg-obsidian-800 text-dorado-300 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs text-dorado-300">
+        <div class="flex flex-col items-center gap-2.5 bg-[#0A0A0A] p-4 rounded-2xl border border-dorado-400/25">
+          <div id="modal-logo-preview" class="w-28 h-24 rounded-2xl bg-[#0A0A0A] border border-dorado-400/50 flex items-center justify-center overflow-hidden shadow p-1.5">
+            <!-- Vista previa del logo -->
+          </div>
+          <span class="text-[11px] text-dorado-300/75">Visible en la pantalla de acceso y en la cabecera</span>
+        </div>
+
+        <label class="block w-full py-2.5 px-4 rounded-xl bg-dorado-400 hover:bg-dorado-300 text-[#0A0A0A] font-bold text-center cursor-pointer transition">
+          Subir Imagen de Logo (PNG / JPG / SVG)
+          <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+        </label>
+
+        <button type="button" onclick="resetDefaultLogo()" class="w-full py-2.5 px-4 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/25 text-dorado-300 font-semibold transition cursor-pointer">
+          Restablecer Isotipo Oficial Duorigo Artisan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: RESPALDO JSON (EXPORTAR / IMPORTAR)
+  ====================================================================== -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#141210] rounded-3xl max-w-md w-full border border-dorado-400/35 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="bg-[#0A0A0A] px-6 py-4 flex items-center justify-between border-b border-dorado-400/25">
+        <div class="flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-dorado-400"></i>
+          <h3 class="font-serif font-bold text-lg text-crema-50">Respaldo de Agenda</h3>
+        </div>
+        <button type="button" onclick="closeBackupModal()" class="p-1.5 rounded-lg hover:bg-obsidian-800 text-dorado-300 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs text-dorado-300">
+        <p class="leading-relaxed">
+          Exporta una copia en formato <strong class="text-crema-50">JSON</strong> con tus pedidos, checklist y administradores, o restaura un respaldo guardado previamente.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button type="button" onclick="exportDataJSON()" class="py-3 px-4 rounded-xl bg-dorado-400 hover:bg-dorado-300 text-[#0A0A0A] font-bold flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Exportar JSON</span>
+          </button>
+
+          <label class="py-3 px-4 rounded-xl bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/30 text-crema-50 font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4 text-dorado-400"></i>
+            <span>Importar JSON</span>
+            <input type="file" id="import-json-input" accept="application/json" onchange="importDataJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       LÓGICA DEL PANEL DE ADMINISTRACIÓN
+  ====================================================================== -->
+  <script>
+    const STORAGE_KEYS = {
+      ADMINS: 'duorigo_artisan_admins_v2',
+      ORDERS: 'duorigo_artisan_orders_v2',
+      SESSION: 'duorigo_artisan_session_v2',
+      LOGO: 'duorigo_artisan_logo_v2'
+    };
+
+    const CHECKLIST_STAGES = [
+      { id: 'c1', day: 'Día 1', label: 'Confirmar pedido (2-3 días anticipación), agendar entrega y verificar adelanto' },
+      { id: 'c2', day: 'Día 1', label: 'Revisar inventario: harina, margarina, azúcar, sal, levadura, agua, leche y huevos' },
+      { id: 'c3', day: 'Día 2', label: 'Mise en place: pesar ingredientes de masa (base 4 panes) y alistar relleno/pasas' },
+      { id: 'c4', day: 'Día 3', label: 'Amasar, fermentar primera vez hasta duplicar volumen y dividir porciones' },
+      { id: 'c5', day: 'Día 3', label: 'Estirar, rellenar, enrollar, sellar bordes y dejar en segundo levado' },
+      { id: 'c6', day: 'Día 3', label: 'Barnizar, hornear hasta dorar, enfriar en rejilla, empacar y entregar' }
+    ];
+
+    // Isotipo oficial Duorigo Artisan (#B69F79 sobre #0A0A0A)
+    const DEFAULT_LOGO_SVG = `
+      <svg viewBox="0 0 240 200" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Oficial Duorigo Artisan">
+        <rect width="240" height="200" rx="18" fill="#0A0A0A"/>
+        <!-- Gorro de chef -->
+        <path d="M104 92 C98 86 92 78 93 66 C94 52 106 46 116 49 C121 38 138 36 146 47 C157 44 169 52 169 65 C169 76 161 85 154 91 L157 109 C139 103 119 103 102 109 Z" stroke="#B69F79" stroke-width="5.5" stroke-linejoin="round" fill="#0A0A0A"/>
+        <path d="M116 54 C122 47 134 47 139 54" stroke="#B69F79" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M148 56 C155 57 160 63 158 71" stroke="#B69F79" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M106 96 C122 91 138 91 153 96" stroke="#B69F79" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Espiga de trigo -->
+        <path d="M107 106 C94 96 81 83 71 67" stroke="#B69F79" stroke-width="3.5" stroke-linecap="round"/>
+        <ellipse cx="75" cy="70" rx="9" ry="4" transform="rotate(-35 75 70)" fill="#B69F79"/>
+        <ellipse cx="86" cy="75" rx="9" ry="4" transform="rotate(-65 86 75)" fill="#B69F79"/>
+        <ellipse cx="76" cy="85" rx="9" ry="4" transform="rotate(-10 76 85)" fill="#B69F79"/>
+        <ellipse cx="95" cy="84" rx="9" ry="4" transform="rotate(-65 95 84)" fill="#B69F79"/>
+        <ellipse cx="84" cy="95" rx="9" ry="4" transform="rotate(-10 84 95)" fill="#B69F79"/>
+        <ellipse cx="104" cy="94" rx="9" ry="4" transform="rotate(-65 104 94)" fill="#B69F79"/>
+        <ellipse cx="94" cy="105" rx="9" ry="4" transform="rotate(-10 94 105)" fill="#B69F79"/>
+        <!-- Bandeja con asas -->
+        <path d="M53 134 C53 116 187 116 187 134" stroke="#B69F79" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 132 C35 129 33 145 53 146" stroke="#B69F79" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+        <path d="M188 132 C205 129 207 145 187 146" stroke="#B69F79" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+        <!-- Pan de jamón con cortes -->
+        <g transform="rotate(-24 92 136)">
+          <rect x="60" y="126" width="66" height="19" rx="9.5" fill="#B69F79" stroke="#0A0A0A" stroke-width="2.5"/>
+          <path d="M73 128 L77 135 M83 128 L87 135 M93 128 L97 135 M103 128 L107 135 M113 128 L117 135" stroke="#0A0A0A" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+        <!-- Rodillo -->
+        <g transform="rotate(21 142 128)">
+          <rect x="108" y="124.5" width="12" height="7" rx="3.5" fill="#B69F79" stroke="#0A0A0A" stroke-width="1.8"/>
+          <rect x="119" y="120.5" width="46" height="15" rx="3" fill="#B69F79" stroke="#0A0A0A" stroke-width="2"/>
+          <rect x="164" y="124.5" width="12" height="7" rx="3.5" fill="#B69F79" stroke="#0A0A0A" stroke-width="1.8"/>
+        </g>
+        <!-- Base frontal de la bandeja -->
+        <path d="M51 133 C72 151 168 151 189 133 L184 150 C166 168 74 168 56 150 Z" fill="#B69F79" stroke="#0A0A0A" stroke-width="2"/>
+      </svg>
+    `;
+
+    // Respaldo seguro en memoria si localStorage está bloqueado o lanza error
+    const memoryStorage = {};
+    function safeStorageGet(key) {
+      try {
+        const val = window.localStorage.getItem(key);
+        if (val !== null) return val;
+      } catch (e) {
+        // Fallback a memoria
+      }
+      return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+    }
+
+    function safeStorageSet(key, value) {
+      memoryStorage[key] = value;
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (e) {
+        // Fallback a memoria sin interrumpir la app
+      }
+    }
+
+    function safeStorageRemove(key) {
+      delete memoryStorage[key];
+      try {
+        window.localStorage.removeItem(key);
+      } catch (e) {
+        // Fallback a memoria
+      }
+    }
+
+    // Receta exacta por tanda de 4 panes (1 masa)
+    const MASA_RECIPE_PER_BATCH = {
+      panesPorMasa: 4,
+      harinaKg: 1,
+      harinaTazas: 1,
+      harinaGramos: 1125,     // 1000 g + 125 g (1 taza)
+      margarinaGramos: 100,
+      azucarCdas: 8,
+      azucarGramos: 100,
+      salCdtas: 2,
+      salGramos: 10,
+      levaduraCdas: 3,
+      levaduraGramos: 30,
+      aguaTazas: 1,
+      aguaMl: 240,
+      lecheTazas: 1,
+      lecheMl: 240,
+      huevosUnidades: 3,
+      huevosGramos: 150       // ≈ 50 g por huevo batido
+    };
+
+    // Estado global
+    let admins = [];
+    let orders = [];
+    let currentFilter = 'todos';
+    let recipeSelection = 'activos'; // 'activos' | número de panes (1, 2, 3, 4, etc.)
+    let activeAdmin = null;
+    let selectedLoginAdminId = 'admin-1';
+    let pendingDeleteOrderId = null;
+
+    function refreshIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {
+        // Evitar errores si la CDN de iconos tarda
+      }
+    }
+
+    // =====================================================================
+    // LOGO OFICIAL Y PERSONALIZADO
+    // =====================================================================
+    function applyBrandLogo() {
+      const savedLogo = safeStorageGet(STORAGE_KEYS.LOGO);
+      const targets = [
+        { el: document.getElementById('lock-logo-box'), pad: 'p-1.5' },
+        { el: document.getElementById('header-logo-box'), pad: 'p-0.5' },
+        { el: document.getElementById('modal-logo-preview'), pad: 'p-1.5' }
+      ];
+
+      targets.forEach(({ el, pad }) => {
+        if (!el) return;
+        if (savedLogo) {
+          el.classList.remove(pad);
+          el.innerHTML = `<img src="${savedLogo}" alt="Logo Duorigo Artisan" class="w-full h-full object-cover" />`;
+        } else {
+          el.classList.add(pad);
+          el.innerHTML = DEFAULT_LOGO_SVG;
+        }
+      });
+    }
+
+    function openLogoModal() {
+      applyBrandLogo();
+      document.getElementById('logo-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeLogoModal() {
+      document.getElementById('logo-modal').classList.add('hidden');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        safeStorageSet(STORAGE_KEYS.LOGO, e.target.result);
+        applyBrandLogo();
+        showToast('Logo actualizado correctamente', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetDefaultLogo() {
+      safeStorageRemove(STORAGE_KEYS.LOGO);
+      applyBrandLogo();
+      showToast('Isotipo oficial Duorigo Artisan restablecido', 'info');
+    }
+
+    // =====================================================================
+    // INICIALIZACIÓN DE DATOS
+    // =====================================================================
+    function initData() {
+      try {
+        const storedAdmins = safeStorageGet(STORAGE_KEYS.ADMINS);
+        if (storedAdmins) {
+          const parsed = JSON.parse(storedAdmins);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            admins = parsed;
+          }
+        }
+      } catch (e) {
+        admins = [];
+      }
+
+      if (!Array.isArray(admins) || admins.length === 0) {
+        admins = [
+          { id: 'admin-1', name: 'Maestro Panadero', role: 'Administrador Principal', pin: '2026' },
+          { id: 'admin-2', name: 'Coordinador Turno', role: 'Producción y Entregas', pin: '2026' }
+        ];
+        saveAdmins();
+      }
+
+      selectedLoginAdminId = admins[0].id;
+
+      try {
+        const storedOrders = safeStorageGet(STORAGE_KEYS.ORDERS);
+        if (storedOrders) {
+          const parsedOrders = JSON.parse(storedOrders);
+          if (Array.isArray(parsedOrders)) {
+            orders = parsedOrders;
+          }
+        }
+      } catch (e) {
+        orders = [];
+      }
+
+      if (!safeStorageGet(STORAGE_KEYS.ORDERS) && orders.length === 0) {
+        const today = new Date();
+        const addDays = (days) => {
+          const d = new Date(today);
+          d.setDate(d.getDate() + days);
+          return d.toISOString().split('T')[0];
+        };
+
+        orders = [
+          {
+            id: 'ord-demo-1',
+            clientName: 'Familia Rodríguez',
+            clientPhone: '0422-5550192',
+            qty: 4,
+            deliveryDate: addDays(2),
+            deliveryTime: '17:00',
+            paymentStatus: 'adelanto',
+            notes: '1 masa completa (4 panes). Uno sin pasas.',
+            checklist: { c1: true, c2: true, c3: false, c4: false, c5: false, c6: false }
+          },
+          {
+            id: 'ord-demo-2',
+            clientName: 'María Gabriela Silva',
+            clientPhone: '0422-8841209',
+            qty: 2,
+            deliveryDate: addDays(3),
+            deliveryTime: '15:30',
+            paymentStatus: 'pagado',
+            notes: 'Retiro en taller. Bien dorados.',
+            checklist: { c1: true, c2: false, c3: false, c4: false, c5: false, c6: false }
+          }
+        ];
+        saveOrders();
+      }
+    }
+
+    function saveAdmins() {
+      safeStorageSet(STORAGE_KEYS.ADMINS, JSON.stringify(admins));
+    }
+
+    function saveOrders() {
+      safeStorageSet(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+    }
+
+    // =====================================================================
+    // PANTALLA DE ACCESO Y SELECCIÓN DE ADMINISTRADOR
+    // =====================================================================
+    function renderLoginAdminCards() {
+      const grid = document.getElementById('admin-cards-grid');
+      if (!grid) return;
+
+      if (!admins.some(a => a.id === selectedLoginAdminId)) {
+        selectedLoginAdminId = admins[0].id;
+      }
+
+      const hiddenInput = document.getElementById('selected-admin-id');
+      if (hiddenInput) hiddenInput.value = selectedLoginAdminId;
+
+      const selectedAdminObj = admins.find(a => a.id === selectedLoginAdminId) || admins[0];
+      const badgeEl = document.getElementById('selected-admin-badge');
+      if (badgeEl && selectedAdminObj) {
+        badgeEl.textContent = `Activo: ${selectedAdminObj.name}`;
+      }
+
+      grid.innerHTML = admins.map(admin => {
+        const isSelected = admin.id === selectedLoginAdminId;
+        return `
+          <button
+            type="button"
+            id="login-admin-btn-${admin.id}"
+            onclick="selectLoginAdmin('${admin.id}')"
+            class="w-full text-left p-3 rounded-2xl border-2 transition flex items-center gap-2.5 cursor-pointer select-none ${
+              isSelected
+                ? 'border-dorado-400 bg-dorado-400 text-[#0A0A0A] shadow-md font-bold'
+                : 'border-dorado-400/25 bg-[#0A0A0A] hover:bg-obsidian-850 text-crema-50'
+            }"
+          >
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center font-serif font-bold text-sm shrink-0 ${
+              isSelected ? 'bg-[#0A0A0A] text-dorado-400' : 'bg-obsidian-850 text-dorado-400 border border-dorado-400/25'
+            }">
+              ${admin.name.charAt(0).toUpperCase()}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold truncate">${admin.name}</div>
+              <div class="text-[10px] truncate ${isSelected ? 'text-[#0A0A0A]/80 font-semibold' : 'text-dorado-300/75'}">
+                ${admin.role || 'Administrador'}
+              </div>
+            </div>
+            ${isSelected ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-[#0A0A0A] shrink-0"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      refreshIcons();
+    }
+
+    function selectLoginAdmin(adminId) {
+      selectedLoginAdminId = adminId;
+      const hiddenInput = document.getElementById('selected-admin-id');
+      if (hiddenInput) hiddenInput.value = adminId;
+
+      const errEl = document.getElementById('login-error');
+      if (errEl) errEl.classList.add('hidden');
+
+      renderLoginAdminCards();
+
+      const pinInput = document.getElementById('pin-input');
+      if (pinInput) {
+        try {
+          pinInput.focus({ preventScroll: true });
+        } catch (e) {
+          pinInput.focus();
+        }
+      }
+    }
+
+    function appendPinDigit(digit) {
+      const pinInput = document.getElementById('pin-input');
+      if (!pinInput) return;
+      document.getElementById('login-error').classList.add('hidden');
+      if (pinInput.value.length < 8) {
+        pinInput.value += String(digit);
+      }
+    }
+
+    function backspacePinDigit() {
+      const pinInput = document.getElementById('pin-input');
+      if (!pinInput) return;
+      document.getElementById('login-error').classList.add('hidden');
+      pinInput.value = pinInput.value.slice(0, -1);
+    }
+
+    function clearPinInput() {
+      const pinInput = document.getElementById('pin-input');
+      if (!pinInput) return;
+      document.getElementById('login-error').classList.add('hidden');
+      pinInput.value = '';
+      pinInput.focus();
+    }
+
+    function fillDefaultPin() {
+      const pinInput = document.getElementById('pin-input');
+      if (!pinInput) return;
+      document.getElementById('login-error').classList.add('hidden');
+      pinInput.value = '2026';
+      pinInput.focus();
+    }
+
+    function togglePinVisibility() {
+      const pinInput = document.getElementById('pin-input');
+      const eyeIcon = document.getElementById('pin-eye-icon');
+      if (!pinInput) return;
+      if (pinInput.type === 'password') {
+        pinInput.type = 'text';
+        if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        pinInput.type = 'password';
+        if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
+      }
+      refreshIcons();
+    }
+
+    function handleUnlockSubmit(e) {
+      if (e) e.preventDefault();
+      const adminId = (document.getElementById('selected-admin-id')?.value) || selectedLoginAdminId;
+      const pinInput = document.getElementById('pin-input');
+      const pinVal = (pinInput ? pinInput.value : '').trim();
+      const foundAdmin = admins.find(a => a.id === adminId) || admins[0];
+
+      if (foundAdmin && String(foundAdmin.pin) === pinVal) {
+        activeAdmin = foundAdmin;
+        safeStorageSet(STORAGE_KEYS.SESSION, JSON.stringify({ adminId: foundAdmin.id, loginAt: Date.now() }));
+        document.getElementById('login-error').classList.add('hidden');
+        if (pinInput) pinInput.value = '';
+        unlockPanelUI();
+        showToast(`Acceso concedido: ${foundAdmin.name}`, 'success');
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+      }
+    }
+
+    function unlockPanelUI() {
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('admin-app').classList.remove('hidden');
+      document.getElementById('active-admin-name').textContent = activeAdmin ? activeAdmin.name : 'Administrador';
+      applyBrandLogo();
+      renderDashboard();
+    }
+
+    function lockPanel() {
+      activeAdmin = null;
+      safeStorageRemove(STORAGE_KEYS.SESSION);
+      document.getElementById('admin-app').classList.add('hidden');
+      document.getElementById('lock-screen').classList.remove('hidden');
+      const pinInput = document.getElementById('pin-input');
+      if (pinInput) pinInput.value = '';
+      applyBrandLogo();
+      renderLoginAdminCards();
+      showToast('Panel bloqueado', 'info');
+    }
+
+    function checkExistingSession() {
+      try {
+        const rawSession = safeStorageGet(STORAGE_KEYS.SESSION);
+        if (!rawSession) return false;
+        const session = JSON.parse(rawSession);
+        const found = admins.find(a => a.id === session.adminId);
+        if (found) {
+          activeAdmin = found;
+          unlockPanelUI();
+          return true;
+        }
+      } catch (e) {
+        // Ignorar sesión inválida
+      }
+      return false;
+    }
+
+    // =====================================================================
+    // GESTIÓN DE ADMINISTRADORES
+    // =====================================================================
+    function openAdminsModal() {
+      renderAdminsListUI();
+      document.getElementById('admins-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeAdminsModal() {
+      document.getElementById('admins-modal').classList.add('hidden');
+    }
+
+    function renderAdminsListUI() {
+      const list = document.getElementById('admins-list-ui');
+      if (!list) return;
+
+      list.innerHTML = admins.map(admin => `
+        <li class="flex items-center justify-between gap-2 bg-[#0A0A0A] p-2.5 rounded-xl border border-dorado-400/20 text-xs">
+          <div>
+            <strong class="text-crema-50 block">${admin.name}</strong>
+            <span class="text-[11px] text-dorado-300/75">PIN configurado: ••••</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="promptChangeAdminPin('${admin.id}')" class="px-2.5 py-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/25 text-dorado-300 font-semibold transition cursor-pointer">
+              Cambiar PIN
+            </button>
+            ${admins.length > 1 ? `
+              <button type="button" onclick="removeAdmin('${admin.id}')" class="p-1.5 rounded-lg text-red-400 hover:bg-red-950/60 transition cursor-pointer" title="Quitar administrador">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            ` : ''}
+          </div>
+        </li>
+      `).join('');
+      refreshIcons();
+    }
+
+    function promptChangeAdminPin(adminId) {
+      const admin = admins.find(a => a.id === adminId);
+      if (!admin) return;
+      const newPin = window.prompt(`Nuevo PIN numérico (4 a 8 dígitos) para ${admin.name}:`, admin.pin);
+      if (newPin === null) return;
+      const cleaned = newPin.trim();
+      if (!/^\d{4,8}$/.test(cleaned)) {
+        showToast('El PIN debe contener entre 4 y 8 dígitos numéricos', 'error');
+        return;
+      }
+      admin.pin = cleaned;
+      saveAdmins();
+      renderAdminsListUI();
+      showToast(`PIN actualizado para ${admin.name}`, 'success');
+    }
+
+    function removeAdmin(adminId) {
+      if (admins.length <= 1) {
+        showToast('Debe mantenerse al menos un administrador', 'error');
+        return;
+      }
+      admins = admins.filter(a => a.id !== adminId);
+      if (selectedLoginAdminId === adminId) {
+        selectedLoginAdminId = admins[0].id;
+      }
+      saveAdmins();
+      renderAdminsListUI();
+      renderLoginAdminCards();
+      showToast('Administrador eliminado', 'info');
+    }
+
+    // =====================================================================
+    // FECHAS DE AGENDA (3 DÍAS) Y RECETA PROPORCIONAL (1, 2, 3, 4+ PANES)
+    // =====================================================================
+    function calculateScheduleDates(deliveryDateStr) {
+      if (!deliveryDateStr) return { day1: '--/--', day2: '--/--', day3: '--/--' };
+      const [y, m, d] = deliveryDateStr.split('-').map(Number);
+      const d3 = new Date(y, m - 1, d);
+      const d2 = new Date(d3);
+      d2.setDate(d3.getDate() - 1);
+      const d1 = new Date(d3);
+      d1.setDate(d3.getDate() - 2);
+
+      const fmt = (dt) => dt.toLocaleDateString('es-VE', { weekday: 'short', day: '2-digit', month: 'short' });
+      return { day1: fmt(d1), day2: fmt(d2), day3: fmt(d3) };
+    }
+
+    function getOrderCategory(order) {
+      const checkedCount = Object.values(order.checklist || {}).filter(Boolean).length;
+      if (checkedCount === CHECKLIST_STAGES.length) return 'entregado';
+      if (checkedCount >= 3) return 'produccion';
+      return 'pendiente';
+    }
+
+    // Convierte un número decimal a fracción casera legible (ej. 0.25 -> 1/4, 0.5 -> 1/2, 0.75 -> 3/4)
+    function formatFraction(val) {
+      if (Math.abs(val) < 0.01) return '0';
+      const whole = Math.floor(val + 1e-6);
+      const frac = val - whole;
+
+      const fracs = [
+        { dec: 0.25, label: '¼' },
+        { dec: 0.333, label: '⅓' },
+        { dec: 0.5, label: '½' },
+        { dec: 0.666, label: '⅔' },
+        { dec: 0.75, label: '¾' }
+      ];
+
+      let bestFrac = '';
+      for (const item of fracs) {
+        if (Math.abs(frac - item.dec) < 0.045) {
+          bestFrac = item.label;
+          break;
+        }
+      }
+
+      if (!bestFrac && frac >= 0.08) {
+        bestFrac = frac.toFixed(2).replace(/\.?0+$/, '');
+      }
+
+      if (whole > 0 && bestFrac) return `${whole} ${bestFrac}`;
+      if (whole > 0) return `${whole}`;
+      if (bestFrac) return bestFrac;
+      return '0';
+    }
+
+    function formatUnitLabel(num, singular, plural) {
+      const isOne = Math.abs(num - 1) < 0.001;
+      return `${formatFraction(num)} ${isOne ? singular : plural}`;
+    }
+
+    // Calcula receta proporcional exacta para cualquier cantidad de panes (base: 4 panes = 1 masa)
+    function calculateRecipeForPanes(panesCount) {
+      const panes = Math.max(0, Number(panesCount) || 0);
+      const ratio = panes / MASA_RECIPE_PER_BATCH.panesPorMasa; // 0.25 para 1 pan, 0.5 para 2 panes, 0.75 para 3 panes, 1 para 4 panes
+      const r = MASA_RECIPE_PER_BATCH;
+
+      const harinaG = r.harinaGramos * ratio;
+      const harinaKg = r.harinaKg * ratio;
+      const harinaTazas = r.harinaTazas * ratio;
+
+      let harinaCasera = '0';
+      if (panes > 0) {
+        const parts = [];
+        if (harinaKg >= 0.05) parts.push(`${formatFraction(harinaKg)} kg`);
+        if (harinaTazas >= 0.05) parts.push(formatUnitLabel(harinaTazas, 'taza', 'tazas'));
+        harinaCasera = parts.length > 0 ? parts.join(' + ') : `≈ ${Math.round(harinaG)} g`;
+      }
+
+      const margarinaG = r.margarinaGramos * ratio;
+      const azucarCdas = r.azucarCdas * ratio;
+      const azucarG = r.azucarGramos * ratio;
+      const salCdtas = r.salCdtas * ratio;
+      const salG = r.salGramos * ratio;
+      const levaduraCdas = r.levaduraCdas * ratio;
+      const levaduraG = r.levaduraGramos * ratio;
+      const aguaTazas = r.aguaTazas * ratio;
+      const aguaMl = r.aguaMl * ratio;
+      const lecheTazas = r.lecheTazas * ratio;
+      const lecheMl = r.lecheMl * ratio;
+      const huevosNum = r.huevosUnidades * ratio;
+      const huevosG = r.huevosGramos * ratio;
+
+      const totalG = harinaG + margarinaG + azucarG + salG + levaduraG + aguaMl + lecheMl + huevosG;
+      const perPanG = panes > 0 ? Math.round(totalG / panes) : 0;
+
+      const fmtNum = (n) => Math.round(n).toLocaleString('es-VE');
+
+      return {
+        panes,
+        batchesExact: ratio,
+        batchesNeeded: Math.ceil(ratio),
+        harinaCasera,
+        harinaGramos: `≈ ${fmtNum(harinaG)} g`,
+        margarinaCasera: `≈ ${fmtNum(margarinaG)} g`,
+        margarinaGramos: `${fmtNum(margarinaG)} g en balanza`,
+        azucarCasera: formatUnitLabel(azucarCdas, 'cucharada', 'cucharadas'),
+        azucarGramos: `≈ ${fmtNum(azucarG)} g`,
+        salCasera: formatUnitLabel(salCdtas, 'cucharadita', 'cucharaditas'),
+        salGramos: `≈ ${fmtNum(salG)} g`,
+        levaduraCasera: formatUnitLabel(levaduraCdas, 'cucharada', 'cucharadas'),
+        levaduraGramos: `≈ ${fmtNum(levaduraG)} g`,
+        aguaCasera: formatUnitLabel(aguaTazas, 'taza', 'tazas'),
+        aguaGramos: `≈ ${fmtNum(aguaMl)} ml`,
+        lecheCasera: formatUnitLabel(lecheTazas, 'taza', 'tazas'),
+        lecheGramos: `≈ ${fmtNum(lecheMl)} ml`,
+        huevosCasera: formatUnitLabel(huevosNum, 'huevo', 'huevos'),
+        huevosGramos: `≈ ${fmtNum(huevosG)} g batidos`,
+        totalSummary: `≈ ${fmtNum(totalG)} g total (≈ ${fmtNum(perPanG)} g por pan)`
+      };
+    }
+
+    function highlightRecipePresetButton(activeId) {
+      document.querySelectorAll('.recipe-preset-btn').forEach(btn => {
+        btn.className = 'recipe-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 border border-dorado-400/25 hover:bg-obsidian-700 transition cursor-pointer';
+      });
+      if (activeId) {
+        const target = document.getElementById(activeId);
+        if (target) {
+          target.className = 'recipe-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-dorado-400 text-[#0A0A0A] transition cursor-pointer';
+        }
+      }
+    }
+
+    function selectRecipePanes(selection) {
+      recipeSelection = selection;
+      const customInput = document.getElementById('custom-panes-calc');
+
+      if (selection === 'activos') {
+        if (customInput) customInput.value = '';
+        highlightRecipePresetButton('preset-activos');
+      } else {
+        if (customInput && Number(customInput.value) !== Number(selection)) {
+          customInput.value = '';
+        }
+        if ([1, 2, 3, 4].includes(Number(selection))) {
+          highlightRecipePresetButton(`preset-${selection}`);
+        } else {
+          highlightRecipePresetButton(null);
+        }
+      }
+
+      refreshRecipeCalculatorUI();
+    }
+
+    function handleCustomRecipePanes(val) {
+      const num = parseInt(val, 10);
+      if (!val || isNaN(num) || num < 1) {
+        selectRecipePanes('activos');
+        return;
+      }
+      recipeSelection = num;
+      if ([1, 2, 3, 4].includes(num)) {
+        highlightRecipePresetButton(`preset-${num}`);
+      } else {
+        highlightRecipePresetButton(null);
+      }
+      refreshRecipeCalculatorUI();
+    }
+
+    function refreshRecipeCalculatorUI() {
+      const activeOrders = orders.filter(o => getOrderCategory(o) !== 'entregado');
+      const totalActivePanes = activeOrders.reduce((acc, o) => acc + Number(o.qty), 0);
+
+      const targetPanes = recipeSelection === 'activos' ? totalActivePanes : Number(recipeSelection) || 0;
+      const data = calculateRecipeForPanes(targetPanes);
+
+      const subtitleEl = document.getElementById('insumos-subtitle');
+      if (subtitleEl) {
+        if (recipeSelection === 'activos') {
+          subtitleEl.innerHTML = `Calculado para <strong>${totalActivePanes} pan(es) activo(s)</strong> (${data.batchesExact.toFixed(2).replace(/\.?0+$/, '')} masa(s) proporcionales • ${data.batchesNeeded} tanda(s) de 4 panes).`;
+        } else {
+          const masaLabel = targetPanes === 4 ? '1 masa completa' : `${data.batchesExact.toFixed(2).replace(/\.?0+$/, '')} de masa`;
+          subtitleEl.innerHTML = `Desglose exacto para <strong>${targetPanes} pan(es)</strong> (${masaLabel} sobre base de 4 panes/masa).`;
+        }
+      }
+
+      document.getElementById('calc-harina-casera').textContent = data.harinaCasera;
+      document.getElementById('calc-harina-gramos').textContent = data.harinaGramos;
+      document.getElementById('calc-margarina-casera').textContent = data.margarinaCasera;
+      document.getElementById('calc-margarina-gramos').textContent = data.margarinaGramos;
+      document.getElementById('calc-azucar-casera').textContent = data.azucarCasera;
+      document.getElementById('calc-azucar-gramos').textContent = data.azucarGramos;
+      document.getElementById('calc-sal-casera').textContent = data.salCasera;
+      document.getElementById('calc-sal-gramos').textContent = data.salGramos;
+      document.getElementById('calc-levadura-casera').textContent = data.levaduraCasera;
+      document.getElementById('calc-levadura-gramos').textContent = data.levaduraGramos;
+      document.getElementById('calc-agua-casera').textContent = data.aguaCasera;
+      document.getElementById('calc-agua-gramos').textContent = data.aguaGramos;
+      document.getElementById('calc-leche-casera').textContent = data.lecheCasera;
+      document.getElementById('calc-leche-gramos').textContent = data.lecheGramos;
+      document.getElementById('calc-huevos-casera').textContent = data.huevosCasera;
+      document.getElementById('calc-huevos-gramos').textContent = data.huevosGramos;
+      document.getElementById('calc-peso-total-masa').textContent = data.totalSummary;
+    }
+
+    // =====================================================================
+    // RENDERIZADO DEL DASHBOARD Y PEDIDOS
+    // =====================================================================
+    function renderDashboard() {
+      updateKPIs();
+      renderOrdersList();
+      refreshIcons();
+    }
+
+    function updateKPIs() {
+      const activeOrders = orders.filter(o => getOrderCategory(o) !== 'entregado');
+      const deliveredOrders = orders.filter(o => getOrderCategory(o) === 'entregado');
+
+      const totalActivePanes = activeOrders.reduce((acc, o) => acc + Number(o.qty), 0);
+      const deliveredPanes = deliveredOrders.reduce((acc, o) => acc + Number(o.qty), 0);
+
+      const masasNeeded = Math.ceil(totalActivePanes / 4);
+      const remainder = totalActivePanes % 4;
+      const availableSlots = remainder === 0 ? 0 : 4 - remainder;
+
+      const inProductionCount = orders.filter(o => getOrderCategory(o) === 'produccion').length;
+      const pendingPaymentCount = activeOrders.filter(o => o.paymentStatus !== 'pagado').length;
+
+      document.getElementById('kpi-total-panes').textContent = totalActivePanes;
+      document.getElementById('kpi-entregados-sub').textContent = `${deliveredPanes} panes entregados`;
+      document.getElementById('kpi-masas-count').textContent = masasNeeded;
+
+      const cuposEl = document.getElementById('kpi-cupos-tanda');
+      if (totalActivePanes === 0) {
+        cuposEl.textContent = 'Sin panes pendientes en tanda';
+      } else if (availableSlots === 0) {
+        cuposEl.textContent = 'Tandas completas (múltiplo de 4)';
+      } else {
+        cuposEl.textContent = `${availableSlots} cupo(s) libre(s) en la última masa`;
+      }
+
+      document.getElementById('kpi-en-produccion').textContent = inProductionCount;
+      document.getElementById('kpi-pagos-pendientes').textContent = pendingPaymentCount;
+
+      refreshRecipeCalculatorUI();
+    }
+
+    function renderOrdersList() {
+      const container = document.getElementById('orders-list');
+      const emptyState = document.getElementById('empty-state');
+
+      const sorted = [...orders].sort((a, b) => {
+        const dtA = `${a.deliveryDate}T${a.deliveryTime || '00:00'}`;
+        const dtB = `${b.deliveryDate}T${b.deliveryTime || '00:00'}`;
+        return dtA.localeCompare(dtB);
+      });
+
+      const filtered = sorted.filter(order => {
+        if (currentFilter === 'todos') return true;
+        return getOrderCategory(order) === currentFilter;
+      });
+
+      document.getElementById('orders-showing-count').textContent = `${filtered.length} pedido(s)`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = filtered.map(order => {
+        const dates = calculateScheduleDates(order.deliveryDate);
+        const category = getOrderCategory(order);
+        const checkedCount = Object.values(order.checklist || {}).filter(Boolean).length;
+        const progressPct = Math.round((checkedCount / CHECKLIST_STAGES.length) * 100);
+        const orderRecipe = calculateRecipeForPanes(order.qty);
+        const masasLabel = orderRecipe.batchesExact.toFixed(2).replace(/\.?0+$/, '');
+
+        const statusConfig = {
+          pendiente: { text: 'Día 1 • Por Iniciar', cls: 'bg-amber-950/80 text-amber-300 border-amber-600/40' },
+          produccion: { text: 'Día 2-3 • En Proceso', cls: 'bg-orange-950/80 text-dorado-300 border-dorado-400/40' },
+          entregado: { text: 'Listo / Entregado', cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-600/40' }
+        }[category];
+
+        const paymentConfig = {
+          pendiente: { text: 'Pago Pendiente', cls: 'bg-red-950/80 text-red-300 border-red-700/40' },
+          adelanto: { text: 'Adelanto 50%', cls: 'bg-sky-950/80 text-sky-300 border-sky-700/40' },
+          pagado: { text: 'Pagado 100%', cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-700/40' }
+        }[order.paymentStatus || 'pendiente'];
+
+        const cleanPhone = (order.clientPhone || '').replace(/\D/g, '');
+        const waPhone = cleanPhone.startsWith('0') ? '58' + cleanPhone.slice(1) : cleanPhone;
+        const waMsg = encodeURIComponent(`Hola ${order.clientName}, te escribimos de Duorigo Artisan sobre tu pedido de ${order.qty} Pan(es) de Jamón para el ${dates.day3} a las ${order.deliveryTime}.`);
+        const isConfirmingDelete = pendingDeleteOrderId === order.id;
+
+        return `
+          <article class="artisan-card rounded-3xl p-5 shadow-lg flex flex-col justify-between gap-4 transition hover:border-dorado-400/45">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusConfig.cls}">
+                      ${statusConfig.text}
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${paymentConfig.cls}">
+                      ${paymentConfig.text}
+                    </span>
+                  </div>
+                  <h3 class="font-serif text-lg font-bold text-crema-50 leading-snug">${order.clientName}</h3>
+                  <p class="text-xs text-dorado-300/80 flex items-center gap-1.5 mt-0.5">
+                    <i data-lucide="phone" class="w-3.5 h-3.5 text-dorado-400"></i>
+                    <span>${order.clientPhone}</span>
+                    <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-semibold underline ml-1">
+                      WhatsApp
+                    </a>
+                  </p>
+                </div>
+
+                <div class="text-right bg-[#0A0A0A] px-3 py-2 rounded-2xl border border-dorado-400/25 shrink-0">
+                  <span class="text-xl font-bold text-dorado-400 block leading-none">${order.qty} <span class="text-xs font-semibold text-crema-100">pan(es)</span></span>
+                  <span class="text-[11px] font-semibold text-dorado-300/80 mt-1 block">${masasLabel} masa(s)</span>
+                </div>
+              </div>
+
+              <!-- Cronograma de 3 Días -->
+              <div class="grid grid-cols-3 gap-2 bg-[#0A0A0A] p-2.5 rounded-2xl border border-dorado-400/20 text-[11px]">
+                <div>
+                  <span class="text-dorado-300/70 font-semibold block">Día 1 • Insumos</span>
+                  <strong class="text-crema-50">${dates.day1}</strong>
+                </div>
+                <div class="border-x border-dorado-400/15 px-2">
+                  <span class="text-dorado-300/70 font-semibold block">Día 2 • Mise en place</span>
+                  <strong class="text-crema-50">${dates.day2}</strong>
+                </div>
+                <div class="pl-1">
+                  <span class="text-dorado-400 font-bold block">Día 3 • Entrega</span>
+                  <strong class="text-dorado-400">${dates.day3} • ${order.deliveryTime}</strong>
+                </div>
+              </div>
+
+              ${order.notes ? `
+                <div class="bg-obsidian-850 border border-dorado-400/20 rounded-xl px-3 py-2 text-xs text-dorado-300 flex items-start gap-2">
+                  <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-dorado-400 shrink-0 mt-0.5"></i>
+                  <span>${order.notes}</span>
+                </div>
+              ` : ''}
+
+              <!-- Mise en Place (Día 2) calculado exactamente para order.qty -->
+              <details class="group bg-[#0A0A0A] rounded-2xl border border-dorado-400/25 overflow-hidden">
+                <summary class="list-none cursor-pointer px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-dorado-300 hover:bg-obsidian-850 transition">
+                  <span class="flex items-center gap-1.5">
+                    <i data-lucide="chef-hat" class="w-3.5 h-3.5 text-dorado-400"></i>
+                    <span>Mise en Place • Día 2 (${order.qty} pan${order.qty === 1 ? '' : 'es'})</span>
+                  </span>
+                  <span class="text-[11px] text-dorado-400 group-open:hidden">Ver desglose ▾</span>
+                  <span class="text-[11px] text-dorado-400 hidden group-open:inline">Ocultar ▴</span>
+                </summary>
+                <div class="px-3.5 pb-3 pt-1.5 border-t border-dorado-400/15 text-[11px] text-crema-100 space-y-1.5 bg-[#141210]">
+                  <div class="flex justify-between py-0.5 border-b border-dorado-400/10">
+                    <span class="text-dorado-300">Harina (sin polvo hornear):</span>
+                    <strong>${orderRecipe.harinaCasera} <span class="text-dorado-400 font-normal">(${orderRecipe.harinaGramos})</span></strong>
+                  </div>
+                  <div class="flex justify-between py-0.5 border-b border-dorado-400/10">
+                    <span class="text-dorado-300">Margarina:</span>
+                    <strong>${orderRecipe.margarinaCasera}</strong>
+                  </div>
+                  <div class="flex justify-between py-0.5 border-b border-dorado-400/10">
+                    <span class="text-dorado-300">Azúcar:</span>
+                    <strong>${orderRecipe.azucarCasera} <span class="text-dorado-400 font-normal">(${orderRecipe.azucarGramos})</span></strong>
+                  </div>
+                  <div class="flex justify-between py-0.5 border-b border-dorado-400/10">
+                    <span class="text-dorado-300">Sal:</span>
+                    <strong>${orderRecipe.salCasera} <span class="text-dorado-400 font-normal">(${orderRecipe.salGramos})</span></strong>
+                  </div>
+                  <div class="flex justify-between py-0.5 border-b border-dorado-400/10">
+                    <span class="text-dorado-300">Levadura:</span>
+                    <strong>${orderRecipe.levaduraCasera} <span class="text-dorado-400 font-normal">(${orderRecipe.levaduraGramos})</span></strong>
+                  </div>
+                  <div class="flex justify-between py-0.5 border-b border-dorado-400/10">
+                    <span class="text-dorado-300">Agua:</span>
+                    <strong>${orderRecipe.aguaCasera} <span class="text-dorado-400 font-normal">(${orderRecipe.aguaGramos})</span></strong>
+                  </div>
+                  <div class="flex justify-between py-0.5 border-b border-dorado-400/10">
+                    <span class="text-dorado-300">Leche líquida:</span>
+                    <strong>${orderRecipe.lecheCasera} <span class="text-dorado-400 font-normal">(${orderRecipe.lecheGramos})</span></strong>
+                  </div>
+                  <div class="flex justify-between py-0.5">
+                    <span class="text-dorado-300">Huevos:</span>
+                    <strong class="text-dorado-400">${orderRecipe.huevosCasera} <span class="text-dorado-300/80 font-normal">(${orderRecipe.huevosGramos})</span></strong>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Barra de Progreso -->
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-semibold text-dorado-300 mb-1">
+                  <span>Progreso de Producción</span>
+                  <span>${checkedCount}/${CHECKLIST_STAGES.length} etapas (${progressPct}%)</span>
+                </div>
+                <div class="w-full h-2 bg-[#0A0A0A] rounded-full overflow-hidden border border-dorado-400/15">
+                  <div class="h-full bg-dorado-400 transition-all duration-300 rounded-full" style="width: ${progressPct}%"></div>
+                </div>
+              </div>
+
+              <!-- Checklist Interactivo de 6 Etapas -->
+              <div class="space-y-1.5 pt-1">
+                ${CHECKLIST_STAGES.map(stage => {
+                  const isChecked = !!(order.checklist && order.checklist[stage.id]);
+                  return `
+                    <label class="flex items-start gap-2.5 p-2 rounded-xl cursor-pointer transition ${isChecked ? 'bg-[#0A0A0A]/80 text-dorado-300/60' : 'hover:bg-obsidian-850 text-crema-100'}">
+                      <input
+                        type="checkbox"
+                        ${isChecked ? 'checked' : ''}
+                        onchange="toggleChecklistItem('${order.id}', '${stage.id}')"
+                        class="mt-0.5 w-4 h-4 rounded accent-[#B69F79] cursor-pointer shrink-0"
+                      />
+                      <span class="text-xs leading-snug ${isChecked ? 'line-through' : ''}">
+                        <strong class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-obsidian-850 text-dorado-400 border border-dorado-400/20 mr-1">${stage.day}</strong>
+                        ${stage.label}
+                      </span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Pie de Tarjeta -->
+            <div class="pt-3 border-t border-dorado-400/15 flex items-center justify-between text-xs gap-2">
+              <button type="button" onclick="cyclePaymentStatus('${order.id}')" class="text-dorado-300 hover:text-dorado-400 font-semibold flex items-center gap-1 cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Estado pago
+              </button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="editOrder('${order.id}')" class="px-2.5 py-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-700 border border-dorado-400/25 text-crema-100 font-semibold flex items-center gap-1 transition cursor-pointer">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5 text-dorado-400"></i> Editar
+                </button>
+                ${isConfirmingDelete ? `
+                  <button type="button" onclick="confirmDeleteOrder('${order.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition cursor-pointer">
+                    Confirmar
+                  </button>
+                  <button type="button" onclick="cancelDeleteOrder()" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 text-dorado-300 font-semibold hover:bg-obsidian-700 transition cursor-pointer">
+                    No
+                  </button>
+                ` : `
+                  <button type="button" onclick="requestDeleteOrder('${order.id}')" class="p-1.5 rounded-lg text-red-400 hover:bg-red-950/60 transition cursor-pointer" title="Eliminar pedido">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                `}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // INTERACCIONES DE PEDIDOS Y MODAL
+    // =====================================================================
+    function toggleChecklistItem(orderId, stageId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      if (!order.checklist) order.checklist = {};
+      order.checklist[stageId] = !order.checklist[stageId];
+      saveOrders();
+      renderDashboard();
+    }
+
+    function cyclePaymentStatus(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const flow = ['pendiente', 'adelanto', 'pagado'];
+      const nextIdx = (flow.indexOf(order.paymentStatus) + 1) % flow.length;
+      order.paymentStatus = flow[nextIdx];
+      saveOrders();
+      renderDashboard();
+      showToast('Estado de pago actualizado', 'info');
+    }
+
+    function requestDeleteOrder(orderId) {
+      pendingDeleteOrderId = orderId;
+      renderOrdersList();
+      refreshIcons();
+    }
+
+    function cancelDeleteOrder() {
+      pendingDeleteOrderId = null;
+      renderOrdersList();
+      refreshIcons();
+    }
+
+    function confirmDeleteOrder(orderId) {
+      orders = orders.filter(o => o.id !== orderId);
+      pendingDeleteOrderId = null;
+      saveOrders();
+      renderDashboard();
+      showToast('Pedido eliminado', 'info');
+    }
+
+    function openOrderModal(orderToEdit = null) {
+      const form = document.getElementById('order-form');
+      form.reset();
+
+      if (orderToEdit) {
+        document.getElementById('modal-order-title').textContent = 'Editar Pedido';
+        document.getElementById('order-id').value = orderToEdit.id;
+        document.getElementById('client-name').value = orderToEdit.clientName;
+        document.getElementById('client-phone').value = orderToEdit.clientPhone;
+        document.getElementById('panes-qty').value = orderToEdit.qty;
+        document.getElementById('delivery-date').value = orderToEdit.deliveryDate;
+        document.getElementById('delivery-time').value = orderToEdit.deliveryTime;
+        document.getElementById('payment-status').value = orderToEdit.paymentStatus;
+        document.getElementById('order-notes').value = orderToEdit.notes || '';
+      } else {
+        document.getElementById('modal-order-title').textContent = 'Registrar Pedido de Pan de Jamón';
+        document.getElementById('order-id').value = '';
+        document.getElementById('client-phone').value = '0422';
+        document.getElementById('panes-qty').value = 4;
+
+        const d = new Date();
+        d.setDate(d.getDate() + 3);
+        document.getElementById('delivery-date').value = d.toISOString().split('T')[0];
+        document.getElementById('delivery-time').value = '16:00';
+      }
+
+      updateModalPreview();
+      document.getElementById('order-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeOrderModal() {
+      document.getElementById('order-modal').classList.add('hidden');
+    }
+
+    function editOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (order) openOrderModal(order);
+    }
+
+    function updateModalPreview() {
+      const qty = Math.max(1, Number(document.getElementById('panes-qty').value) || 1);
+      const dateStr = document.getElementById('delivery-date').value;
+      const masas = Math.ceil(qty / 4);
+      const rem = qty % 4;
+
+      const badge = document.getElementById('preview-masa-badge');
+      if (rem === 0) {
+        badge.textContent = `${masas} masa(s) exacta(s) (${qty} panes)`;
+      } else {
+        badge.textContent = `${masas} masa(s) • Sobran ${4 - rem} cupo(s) en masa`;
+      }
+
+      const dates = calculateScheduleDates(dateStr);
+      document.getElementById('preview-day1').textContent = dates.day1;
+      document.getElementById('preview-day2').textContent = dates.day2;
+      document.getElementById('preview-day3').textContent = dates.day3;
+    }
+
+    function toggleInsumosDrawer() {
+      const panel = document.getElementById('insumos-panel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        refreshRecipeCalculatorUI();
+        refreshIcons();
+      }
+    }
+
+    // =====================================================================
+    // RESPALDO JSON
+    // =====================================================================
+    function openBackupModal() {
+      document.getElementById('backup-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
+
+    function exportDataJSON() {
+      const payload = {
+        brand: 'Duorigo Artisan',
+        exportedAt: new Date().toISOString(),
+        admins,
+        orders
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `duorigo-agenda-pan-jamon-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado', 'success');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.orders)) {
+            orders = parsed.orders;
+            saveOrders();
+          }
+          if (Array.isArray(parsed.admins) && parsed.admins.length > 0) {
+            admins = parsed.admins;
+            selectedLoginAdminId = admins[0].id;
+            saveAdmins();
+          }
+          closeBackupModal();
+          renderLoginAdminCards();
+          renderDashboard();
+          showToast('Respaldo restaurado con éxito', 'success');
+        } catch (err) {
+          showToast('El archivo JSON no es válido', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =====================================================================
+    // NOTIFICACIONES TOAST
+    // =====================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-950 text-emerald-200 border-emerald-500/50',
+        error: 'bg-red-950 text-red-200 border-red-500/50',
+        info: 'bg-[#141210] text-dorado-300 border-dorado-400/40'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center justify-between gap-3 animate-fade-in ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3000);
+    }
+
+    // =====================================================================
+    // ARRANQUE SEGURO EN DOMContentLoaded
+    // =====================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        initData();
+        applyBrandLogo();
+        renderLoginAdminCards();
+
+        const loginForm = document.getElementById('login-form');
+        if (loginForm) {
+          loginForm.addEventListener('submit', handleUnlockSubmit);
+        }
+
+        const pinInput = document.getElementById('pin-input');
+        if (pinInput) {
+          pinInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleUnlockSubmit(e);
+            }
+          });
+        }
+
+        const addAdminForm = document.getElementById('add-admin-form');
+        if (addAdminForm) {
+          addAdminForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('new-admin-name');
+            const pinInputNew = document.getElementById('new-admin-pin');
+            const name = nameInput.value.trim();
+            const pin = pinInputNew.value.trim();
+
+            if (!name || !/^\d{4,8}$/.test(pin)) {
+              showToast('Ingresa un nombre y un PIN numérico de 4 a 8 dígitos', 'error');
+              return;
+            }
+
+            const newAdmin = { id: 'admin-' + Date.now(), name, role: 'Administrador', pin };
+            admins.push(newAdmin);
+            selectedLoginAdminId = newAdmin.id;
+            saveAdmins();
+            nameInput.value = '';
+            pinInputNew.value = '';
+            renderAdminsListUI();
+            renderLoginAdminCards();
+            showToast(`Administrador ${name} agregado`, 'success');
+          });
+        }
+
+        const orderForm = document.getElementById('order-form');
+        if (orderForm) {
+          orderForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('order-id').value;
+            const orderData = {
+              clientName: document.getElementById('client-name').value.trim(),
+              clientPhone: document.getElementById('client-phone').value.trim(),
+              qty: Math.max(1, Number(document.getElementById('panes-qty').value)),
+              deliveryDate: document.getElementById('delivery-date').value,
+              deliveryTime: document.getElementById('delivery-time').value,
+              paymentStatus: document.getElementById('payment-status').value,
+              notes: document.getElementById('order-notes').value.trim()
+            };
+
+            if (id) {
+              const idx = orders.findIndex(o => o.id === id);
+              if (idx !== -1) {
+                orders[idx] = { ...orders[idx], ...orderData };
+                showToast('Pedido actualizado', 'success');
+              }
+            } else {
+              orders.push({
+                id: 'ord-' + Date.now(),
+                ...orderData,
+                checklist: { c1: false, c2: false, c3: false, c4: false, c5: false, c6: false },
+                createdAt: new Date().toISOString()
+              });
+              showToast('Pedido agregado a la agenda', 'success');
+            }
+
+            saveOrders();
+            closeOrderModal();
+            renderDashboard();
+          });
+        }
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => {
+              b.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-850 text-dorado-300 hover:bg-obsidian-700 border border-dorado-400/20 transition cursor-pointer';
+            });
+            btn.className = 'filter-btn active px-3.5 py-2 rounded-xl text-xs font-bold bg-dorado-400 text-[#0A0A0A] transition cursor-pointer';
+            currentFilter = btn.dataset.filter;
+            renderOrdersList();
+            refreshIcons();
+          });
+        });
+
+        checkExistingSession();
+        refreshIcons();
+      } catch (err) {
+        console.error('Error al inicializar el panel de administración:', err);
+      }
+    });
+  </script>
+</body>
+</html>
