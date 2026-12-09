@@ -1608,7 +1608,7 @@ saveAdmins();
     : 'Entrega personal';
         const cleanPhone = (order.clientPhone || '').replace(/\D/g, '');
         const waPhone = cleanPhone.startsWith('0') ? '58' + cleanPhone.slice(1) : cleanPhone;
-        const waMsg = encodeURIComponent(`Hola ${order.clientName}, te escribimos de Du Origo Artisan sobre tu pedido de ${order.qty} Pan(es) de Jamón para el ${dates.day3} a las ${order.deliveryTime}.`);
+        const waMsg = encodeURIComponent(`Hola ${order.clientName}, te escribimos de Du Origo Artisan sobre tu pedido de ${order.qty} Pan(es) de Jamón para el ${dates.day3}.`);
         const isConfirmingDelete = pendingDeleteOrderId === order.id;
 
         return `
