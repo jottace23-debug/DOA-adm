@@ -1833,6 +1833,13 @@ saveAdmins();
         document.getElementById('panes-qty').value = orderToEdit.qty;
         document.getElementById('delivery-date').value = orderToEdit.deliveryDate;
         document.getElementById('delivery-time').value = orderToEdit.deliveryTime;
+        document.getElementById('delivery-type').value =
+  orderToEdit.deliveryType || 'personal';
+
+document.getElementById('delivery-address').value =
+  orderToEdit.deliveryAddress || '';
+
+toggleDeliveryAddress();
         document.getElementById('payment-status').value = orderToEdit.paymentStatus;
         document.getElementById('order-notes').value = orderToEdit.notes || '';
       } else {
