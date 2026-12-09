@@ -1824,9 +1824,13 @@ saveAdmins();
       showToast('Pedido eliminado', 'info');
     }
 
-    function openOrderModal(orderToEdit = null) {
+        function openOrderModal(orderToEdit = null) {
       const form = document.getElementById('order-form');
-      form.reset();
+      if (form) form.reset();
+
+      const timeEl = document.getElementById('delivery-time');
+      const typeEl = document.getElementById('delivery-type');
+      const addressEl = document.getElementById('delivery-address');
 
       if (orderToEdit) {
         document.getElementById('modal-order-title').textContent = 'Editar Pedido';
@@ -1835,15 +1839,11 @@ saveAdmins();
         document.getElementById('client-phone').value = orderToEdit.clientPhone;
         document.getElementById('panes-qty').value = orderToEdit.qty;
         document.getElementById('delivery-date').value = orderToEdit.deliveryDate;
-        document.getElementById('delivery-time').value = orderToEdit.deliveryTime;
-        document.getElementById('delivery-type').value =
-  orderToEdit.deliveryType || 'personal';
-
-document.getElementById('delivery-address').value =
-  orderToEdit.deliveryAddress || '';
-
-toggleDeliveryAddress();
-        document.getElementById('payment-status').value = orderToEdit.paymentStatus;
+        if (timeEl) timeEl.value = orderToEdit.deliveryTime || '16:00';
+        if (typeEl) typeEl.value = orderToEdit.deliveryType || 'personal';
+        if (addressEl) addressEl.value = orderToEdit.deliveryAddress || '';
+        toggleDeliveryAddress();
+        document.getElementById('payment-status').value = orderToEdit.paymentStatus || 'pendiente';
         document.getElementById('order-notes').value = orderToEdit.notes || '';
       } else {
         document.getElementById('modal-order-title').textContent = 'Registrar Pedido de Pan de Jamón';
@@ -1854,10 +1854,10 @@ toggleDeliveryAddress();
         const d = new Date();
         d.setDate(d.getDate() + 3);
         document.getElementById('delivery-date').value = d.toISOString().split('T')[0];
-        document.getElementById('delivery-time').value = '16:00';
-        document.getElementById('delivery-type').value = 'personal';
-document.getElementById('delivery-address').value = '';
-toggleDeliveryAddress();
+        if (timeEl) timeEl.value = '16:00';
+        if (typeEl) typeEl.value = 'personal';
+        if (addressEl) addressEl.value = '';
+        toggleDeliveryAddress();
       }
 
       updateModalPreview();
