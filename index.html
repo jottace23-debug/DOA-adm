@@ -1852,6 +1852,9 @@ toggleDeliveryAddress();
         d.setDate(d.getDate() + 3);
         document.getElementById('delivery-date').value = d.toISOString().split('T')[0];
         document.getElementById('delivery-time').value = '16:00';
+        document.getElementById('delivery-type').value = 'personal';
+document.getElementById('delivery-address').value = '';
+toggleDeliveryAddress();
       }
 
       updateModalPreview();
