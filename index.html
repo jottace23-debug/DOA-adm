@@ -1834,7 +1834,6 @@ saveAdmins();
         document.getElementById('client-phone').value = orderToEdit.clientPhone;
         document.getElementById('panes-qty').value = orderToEdit.qty;
         document.getElementById('delivery-date').value = orderToEdit.deliveryDate;
-        if (timeEl) timeEl.value = orderToEdit.deliveryTime || '16:00';
         if (typeEl) typeEl.value = orderToEdit.deliveryType || 'personal';
         if (addressEl) addressEl.value = orderToEdit.deliveryAddress || '';
         toggleDeliveryAddress();
