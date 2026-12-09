@@ -1825,9 +1825,13 @@ saveAdmins();
       showToast('Pedido eliminado', 'info');
     }
 
-    function openOrderModal(orderToEdit = null) {
+            function openOrderModal(orderToEdit = null) {
       const form = document.getElementById('order-form');
       form.reset();
+
+      const timeInput = document.getElementById('delivery-time');
+      const typeInput = document.getElementById('delivery-type');
+      const addressInput = document.getElementById('delivery-address');
 
       if (orderToEdit) {
         document.getElementById('modal-order-title').textContent = 'Editar Pedido';
@@ -1836,15 +1840,11 @@ saveAdmins();
         document.getElementById('client-phone').value = orderToEdit.clientPhone;
         document.getElementById('panes-qty').value = orderToEdit.qty;
         document.getElementById('delivery-date').value = orderToEdit.deliveryDate;
-        document.getElementById('delivery-time').value = orderToEdit.deliveryTime;
-        document.getElementById('delivery-type').value =
-  orderToEdit.deliveryType || 'personal';
-
-document.getElementById('delivery-address').value =
-  orderToEdit.deliveryAddress || '';
-
-toggleDeliveryAddress();
-        document.getElementById('payment-status').value = orderToEdit.paymentStatus;
+        if (timeInput) timeInput.value = orderToEdit.deliveryTime || '16:00';
+        if (typeInput) typeInput.value = orderToEdit.deliveryType || 'personal';
+        if (addressInput) addressInput.value = orderToEdit.deliveryAddress || '';
+        toggleDeliveryAddress();
+        document.getElementById('payment-status').value = orderToEdit.paymentStatus || 'pendiente';
         document.getElementById('order-notes').value = orderToEdit.notes || '';
       } else {
         document.getElementById('modal-order-title').textContent = 'Registrar Pedido de Pan de Jamón';
@@ -1855,10 +1855,10 @@ toggleDeliveryAddress();
         const d = new Date();
         d.setDate(d.getDate() + 3);
         document.getElementById('delivery-date').value = d.toISOString().split('T')[0];
-        document.getElementById('delivery-time').value = '16:00';
-        document.getElementById('delivery-type').value = 'personal';
-document.getElementById('delivery-address').value = '';
-toggleDeliveryAddress();
+        if (timeInput) timeInput.value = '16:00';
+        if (typeInput) typeInput.value = 'personal';
+        if (addressInput) addressInput.value = '';
+        toggleDeliveryAddress();
       }
 
       updateModalPreview();
@@ -1866,57 +1866,7 @@ toggleDeliveryAddress();
       refreshIcons();
     }
 
-    function toggleDeliveryAddress() {
-      console.log('Prueba Delivery: función ejecutada');
-  const type = document.getElementById('delivery-type').value;
-  const wrap = document.getElementById('delivery-address-wrap');
-  const address = document.getElementById('delivery-address');
 
-  const isDelivery = type === 'delivery';
-
-  wrap.classList.toggle('hidden', !isDelivery);
-  address.required = isDelivery;
-
-  if (!isDelivery) {
-    address.value = '';
-  }
-}
-    
-    function closeOrderModal() {
-      document.getElementById('order-modal').classList.add('hidden');
-    }
-
-    function editOrder(orderId) {
-      const order = orders.find(o => o.id === orderId);
-      if (order) openOrderModal(order);
-    }
-
-    function updateModalPreview() {
-      const qty = Math.max(1, Number(document.getElementById('panes-qty').value) || 1);
-      const dateStr = document.getElementById('delivery-date').value;
-      const masas = Math.ceil(qty / 4);
-      const rem = qty % 4;
-
-      const badge = document.getElementById('preview-masa-badge');
-      if (rem === 0) {
-        badge.textContent = `${masas} masa(s) exacta(s) (${qty} panes)`;
-      } else {
-        badge.textContent = `${masas} masa(s) • Sobran ${4 - rem} cupo(s) en masa`;
-      }
-
-      const dates = calculateScheduleDates(dateStr);
-      document.getElementById('preview-day1').textContent = dates.day1;
-      document.getElementById('preview-day2').textContent = dates.day2;
-      document.getElementById('preview-day3').textContent = dates.day3;
-    }
-
-    function toggleInsumosDrawer() {
-      const panel = document.getElementById('insumos-panel');
-      panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) {
-        refreshRecipeCalculatorUI();
-        refreshIcons();
-      }
     }
 
     // =====================================================================
