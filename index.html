@@ -1848,7 +1848,6 @@ saveAdmins();
         const d = new Date();
         d.setDate(d.getDate() + 3);
         document.getElementById('delivery-date').value = d.toISOString().split('T')[0];
-        if (timeEl) timeEl.value = '16:00';
         if (typeEl) typeEl.value = 'personal';
         if (addressEl) addressEl.value = '';
         toggleDeliveryAddress();
