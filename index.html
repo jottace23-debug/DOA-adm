@@ -1646,6 +1646,13 @@ saveAdmins();
                   </p>
                 </div>
 
+                <div class="bg-obsidian-850 border border-dorado-400/20 rounded-xl px-3 py-2 text-xs text-dorado-300">
+  <strong class="text-dorado-400">${deliveryTypeLabel}</strong>
+
+  ${order.deliveryType === 'delivery' && order.deliveryAddress
+    ? `<span class="block mt-1 text-crema-100">${order.deliveryAddress}</span>`
+    : ''}
+</div>
                 <div class="text-right bg-[#0A0A0A] px-3 py-2 rounded-2xl border border-dorado-400/25 shrink-0">
                   <span class="text-xl font-bold text-dorado-400 block leading-none">${order.qty} <span class="text-xs font-semibold text-crema-100">pan(es)</span></span>
                   <span class="text-[11px] font-semibold text-dorado-300/80 mt-1 block">${masasLabel} masa(s)</span>
