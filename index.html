@@ -1852,6 +1852,21 @@ saveAdmins();
       refreshIcons();
     }
 
+    function toggleDeliveryAddress() {
+  const type = document.getElementById('delivery-type').value;
+  const wrap = document.getElementById('delivery-address-wrap');
+  const address = document.getElementById('delivery-address');
+
+  const isDelivery = type === 'delivery';
+
+  wrap.classList.toggle('hidden', !isDelivery);
+  address.required = isDelivery;
+
+  if (!isDelivery) {
+    address.value = '';
+  }
+}
+    
     function closeOrderModal() {
       document.getElementById('order-modal').classList.add('hidden');
     }
