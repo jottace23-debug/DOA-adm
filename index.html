@@ -2043,6 +2043,11 @@ saveAdmins();
               qty: Math.max(1, Number(document.getElementById('panes-qty').value)),
               deliveryDate: document.getElementById('delivery-date').value,
               deliveryTime: document.getElementById('delivery-time').value,
+              deliveryType: document.getElementById('delivery-type').value,
+
+deliveryAddress: document.getElementById('delivery-type').value === 'delivery'
+  ? document.getElementById('delivery-address').value.trim()
+  : '',
               paymentStatus: document.getElementById('payment-status').value,
               notes: document.getElementById('order-notes').value.trim()
             };
