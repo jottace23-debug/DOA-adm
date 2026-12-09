@@ -1614,6 +1614,10 @@ saveAdmins();
           pagado: { text: 'Pagado 100%', cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-700/40' }
         }[order.paymentStatus || 'pendiente'];
 
+        const deliveryTypeLabel =
+  order.deliveryType === 'delivery'
+    ? 'Delivery'
+    : 'Entrega personal';
         const cleanPhone = (order.clientPhone || '').replace(/\D/g, '');
         const waPhone = cleanPhone.startsWith('0') ? '58' + cleanPhone.slice(1) : cleanPhone;
         const waMsg = encodeURIComponent(`Hola ${order.clientName}, te escribimos de Du Origo Artisan sobre tu pedido de ${order.qty} Pan(es) de Jamón para el ${dates.day3} a las ${order.deliveryTime}.`);
