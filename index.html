@@ -676,6 +676,72 @@
       LOGO: 'duorigo_artisan_logo_v2'
     };
 
+    // CONFIGURACIÓN DE SINCRONIZACIÓN EN SUPABASE
+    // Completa estos dos valores con los datos de tu proyecto.
+    const SUPABASE_PROJECT_URL = 'https://rhkoxteeffjrxdnnqcgb.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_PT3w5Zs8Ikh17716jMMoew_kvJdiBu0';
+    const SUPABASE_SYNC_FUNCTION = 'duorigo-sync';
+    let cloudSyncTimer = null;
+    let cloudSyncReady = false;
+
+    async function callDuorigoSync(action, extra = {}) {
+      if (!SUPABASE_PROJECT_URL.startsWith('https://') ||
+          SUPABASE_PUBLISHABLE_KEY.startsWith('PEGA_AQUI')) {
+        throw new Error('Falta configurar la URL y la Publishable key de Supabase.');
+      }
+      if (!activeAdmin || !activeAdmin.pin) {
+        throw new Error('Debes iniciar sesión con tu PIN para sincronizar.');
+      }
+      const response = await fetch(
+        `${SUPABASE_PROJECT_URL.replace(/\/$/, '')}/functions/v1/${SUPABASE_SYNC_FUNCTION}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_PUBLISHABLE_KEY
+          },
+          body: JSON.stringify({
+            adminId: activeAdmin.id,
+            pin: String(activeAdmin.pin),
+            action,
+            ...extra
+          })
+        }
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || `Error de sincronización (${response.status}).`);
+      return result;
+    }
+
+    async function loadOrdersFromCloud() {
+      const result = await callDuorigoSync('read');
+      if (Array.isArray(result.orders)) {
+        orders = result.orders;
+        safeStorageSet(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+        cloudSyncReady = true;
+        renderDashboard();
+        showToast('Pedidos sincronizados desde la nube', 'success');
+      } else {
+        cloudSyncReady = true;
+        await callDuorigoSync('save', { orders });
+        showToast('Pedidos de este dispositivo guardados en la nube', 'success');
+      }
+    }
+
+    function queueCloudSave() {
+      if (!cloudSyncReady || !activeAdmin) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(async () => {
+        try {
+          await callDuorigoSync('save', { orders });
+          showToast('Cambios guardados en la nube', 'success');
+        } catch (error) {
+          console.error('Error al sincronizar pedidos:', error);
+          showToast('No se pudo sincronizar: ' + error.message, 'error');
+        }
+      }, 700);
+    }
+
     const CHECKLIST_STAGES = [
       { id: 'c1', day: 'Día 1', label: 'Confirmar pedido (2-3 días anticipación), agendar entrega y verificar adelanto' },
       { id: 'c2', day: 'Día 1', label: 'Revisar inventario: harina, margarina, azúcar, sal, levadura, agua, leche y huevos' },
@@ -964,6 +1030,7 @@ saveAdmins();
 
     function saveOrders() {
       safeStorageSet(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+      queueCloudSave();
     }
 
     // =====================================================================
@@ -1098,7 +1165,7 @@ saveAdmins();
       refreshIcons();
     }
 
-    function handleUnlockSubmit(e) {
+    async function handleUnlockSubmit(e) {
       if (e) e.preventDefault();
       const adminId = (document.getElementById('selected-admin-id')?.value) || selectedLoginAdminId;
       const pinInput = document.getElementById('pin-input');
@@ -1107,11 +1174,17 @@ saveAdmins();
 
       if (foundAdmin && String(foundAdmin.pin) === pinVal) {
         activeAdmin = foundAdmin;
-        safeStorageSet(STORAGE_KEYS.SESSION, JSON.stringify({ adminId: foundAdmin.id, loginAt: Date.now() }));
+        cloudSyncReady = false;
         document.getElementById('login-error').classList.add('hidden');
         if (pinInput) pinInput.value = '';
         unlockPanelUI();
         showToast(`Acceso concedido: ${foundAdmin.name}`, 'success');
+        try {
+          await loadOrdersFromCloud();
+        } catch (error) {
+          console.error('No se pudo conectar con Supabase:', error);
+          showToast('Panel abierto. No se pudo sincronizar: ' + error.message, 'error');
+        }
       } else {
         document.getElementById('login-error').classList.remove('hidden');
       }
@@ -1145,7 +1218,12 @@ saveAdmins();
         const found = admins.find(a => a.id === session.adminId);
         if (found) {
           activeAdmin = found;
+          cloudSyncReady = false;
           unlockPanelUI();
+          loadOrdersFromCloud().catch(error => {
+            console.error('No se pudo conectar con Supabase:', error);
+            showToast('No se pudo sincronizar: ' + error.message, 'error');
+          });
           return true;
         }
       } catch (e) {
